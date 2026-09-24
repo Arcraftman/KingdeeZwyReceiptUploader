@@ -4,6 +4,6 @@
 
 当前业务操作说明已精简并迁移到 [docs/USAGE.md](docs/USAGE.md)。请以该文档为准；旧的 `datasets.json`、`month.conf`、`config/accountbooks.json` 和 `project.json` v5 及更早版本均已移除且不兼容。
 
-财务工作簿先在 `kdzwy>` 控制台输入 `finance` 生成 `excel/finance-template.xlsx`；按钮安装与当前功能边界见 [财务工作簿说明](docs/finance/README.md)。
+Excel 财务数据看板已迁至独立项目 [DataAnalyser](../DataAnalyser/README.md)。
 
 开发与维护说明见 [项目架构与开发约定](docs/ARCHITECTURE.md) 和 [质量检查与故障恢复](docs/QUALITY_AND_RECOVERY.md)。

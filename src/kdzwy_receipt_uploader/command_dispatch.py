@@ -20,8 +20,7 @@ ALIASES = {
 def run(script: str, *args: str) -> None:
     """Invoke a packaged command with explicit arguments; no subprocess for dispatch."""
     import importlib
-    module_name = ('finance.' + script.split('/')[-1].removesuffix('.py')
-                   if script.startswith('finance/') else 'commands.' + script.removesuffix('.py'))
+    module_name = 'commands.' + script.removesuffix('.py')
     module = importlib.import_module('kdzwy_receipt_uploader.' + module_name)
     handler = module.entrypoint if module_name == 'commands.login_companies' else module.main
     try:
@@ -41,31 +40,20 @@ def dispatch(argv: list[str] | None = None) -> int:
         description='Kdzwy project console. All platforms use the same commands.',
         epilog='Set KDZWY_PROJECT_ROOT when running an installed command outside the checkout.',
     )
-    parser.add_argument('command', nargs='?', help='start, login, discover, month, bank, run, verify, exceptions, unmatched, status, report, confirm-one, confirm-all, reset-upload-state, create-company, test-read-apis, finance, receipts')
+    parser.add_argument('command', nargs='?', help='start, login, discover, month, bank, run, verify, exceptions, unmatched, status, report, confirm-one, confirm-all, reset-upload-state, create-company, test-read-apis, receipts')
     if argv and argv[0] in ('--help', '-h'):
         parser.print_help()
         return 0
     command, *argv = argv or ['start']
     command = ALIASES.get(command, command)
-    allowed = set(ALIASES.values()) | {'start', 'status', 'finance', 'finance_server', 'receipts'}
+    allowed = set(ALIASES.values()) | {'start', 'status', 'receipts'}
     # Preserve the original installed receipt CLI for existing option-based calls.
     if command.startswith('-') or command == 'receipts':
         from .cli import main as receipt_main
         return receipt_main(([command] + argv) if command != 'receipts' else argv)
     if command not in allowed:
         parser.error(f'Unknown command: {command}')
-    if command == 'finance':
-        if argv in ([], ['--help'], ['-h']):
-            print('Usage: kdzwy-receipts finance serve [--port PORT]')
-            return 0
-        if argv[0] != 'serve':
-            parser.error('Expected: finance serve [--port PORT]')
-        argv = argv[1:]
-        command = 'finance_server'
     root = project_root()
-    if command == 'finance_server':
-        run('finance/serve.py', *argv)
-        return 0
     if command == 'test_read_apis':
         run('test_read_apis.py', *argv)
         return 0

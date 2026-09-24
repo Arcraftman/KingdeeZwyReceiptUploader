@@ -59,7 +59,6 @@ or without `.json`; business filenames are not renamed.
 | `start reset-upload-state COMPANY_CONFIG YYYY-MM [SOURCE]` | Clear local upload checkpoints |
 | `start create-company --name "EXACT COMPANY NAME"` | Create company configuration and templates |
 | `start test-read-apis --help` | Read-only API test options |
-| `start finance serve [--port 18765]` | Start the existing loopback finance service |
 | `start receipts --help` | Original low-level receipt command |
 
 Inside the interactive setup console, `month DATASET YYYY-MM TARGET` retains its
@@ -67,9 +66,7 @@ registry selector behavior (company ID, key or exact name), and can create a
 missing company configuration. The direct `month` subcommand takes an existing
 company config filename, matching the old `initialize_month` scripts.
 
-Inside that console, `finance` regenerates `excel/finance-template.xlsx` and
-replaces the existing distributed template. This is the only user-facing entry
-for template generation; the previous launcher subcommands were removed.
+Excel 财务看板使用相邻的 [DataAnalyser](../../DataAnalyser/README.md) 项目。
 
 Upload confirmations remain required. No upload or bank accounting rules change.
 English menus do not imply that upstream server errors or domain diagnostics
@@ -78,8 +75,8 @@ have been translated.
 ## Installed CLI
 
 `pip install -e .` exposes `kdzwy-receipts` with the same subcommands. A built
-wheel also contains the command implementations, login, pipeline workers and
-finance service; runtime commands do not depend on the source scripts directory.
+wheel also contains the command implementations, login and pipeline workers;
+runtime commands do not depend on the source scripts directory.
 
 Set `KDZWY_PROJECT_ROOT` to the workspace directory containing `config/`. Without
 it, the CLI searches the current directory and its parents, then the source
@@ -90,18 +87,7 @@ diagnostic command additionally uses `tests/fixtures/read_api_cases.json` from
 the workspace; this diagnostic fixture is not embedded in the wheel.
 
 Existing option-based receipt calls remain supported;
-`kdzwy-receipts receipts --help` shows their options. Diagnostic export is also
-available as `python -m kdzwy_receipt_uploader.finance.export_snapshot COMPANY MONTH`.
-
-## Excel installer
-
-```powershell
-.\scripts\finance\install-excel.ps1
-```
-
-The defaults remain `excel/finance-template.xlsx` -> `excel/finance.xlsm`.
-See [finance setup](finance/README.md) for the session, token and connection
-requirements. `excel/Install-Finance.ps1` remains a compatibility forwarder.
+`kdzwy-receipts receipts --help` shows their options.
 
 ## Supported entry points and testing
 

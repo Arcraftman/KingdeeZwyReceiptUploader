@@ -252,7 +252,7 @@ def initialize(rows, dataset, month, target):
 def console(rows):
     help_text = (
         'list | login | discover | month DATASET YYYY-MM TARGET | '
-        'run DATASET YYYY-MM | bank/exceptions/unmatched/verify DATASET YYYY-MM | finance | status | help | quit'
+        'run DATASET YYYY-MM | bank/exceptions/unmatched/verify DATASET YYYY-MM | status | help | quit'
     )
     print('Setup console: ' + help_text)
     while True:
@@ -279,18 +279,6 @@ def console(rows):
                 rows = json.loads((project_root() / 'runtime/registry/accountbooks.json').read_text(encoding='utf-8'))['accountbooks']
             elif cmd == 'status' and not args:
                 subprocess.run([sys.executable, "-m", "kdzwy_receipt_uploader.commands.pipeline_status"], check=True, env=process_environment())
-            elif cmd == 'finance':
-                if args in (['help'], ['--help'], ['-h']):
-                    print('finance  # rebuild excel/finance-template.xlsx')
-                    continue
-                if args:
-                    print('Usage: finance')
-                    continue
-                subprocess.run(
-                    [sys.executable, '-m', 'kdzwy_receipt_uploader.finance.build_template', '--overwrite'],
-                    check=True,
-                    env=process_environment(),
-                )
             elif cmd in ('run', 'bank', 'exceptions', 'unmatched', 'verify') and len(args) == 2:
                 row = resolve_selector(rows, args[0])
                 mapping = {'run': 'run_company', 'bank': 'run_bank', 'exceptions': 'list_bank_exceptions', 'unmatched': 'list_unmatched_bank', 'verify': 'verify_bank'}

@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
     ['--help'], ['start', '--help'], ['login', '--help'], ['discover', '--help'],
     ['month', '--help'], ['bank', '--help'], ['verify', '--help'],
     ['confirm-one', '--help'], ['confirm-all', '--help'],
-    ['finance', 'serve', '--help'], ['create-company', '--help'],
+    ['create-company', '--help'],
 ])
 def test_help_is_english_and_works_outside_checkout(args, tmp_path):
     result = subprocess.run([sys.executable, str(ROOT / 'scripts/start.py'), *args],
@@ -44,7 +44,6 @@ def test_invalid_command_cannot_start_login(monkeypatch):
     (['discover'], ('login_companies.py', '--mode', 'discover_companies')),
     (['month', 'company_1_测试 公司', '2026-09', 'company_2'],
      ('initialize_company_month.py', 'company_1_测试 公司', '2026-09', 'company_2')),
-    (['finance', 'serve', '--port', '19000'], ('finance/serve.py', '--port', '19000')),
     (['reset-upload-state', 'company_1', '2026-09', 'bank'],
      ('reset_upload_state.py', 'company_1', '2026-09', '--source', 'bank')),
 ])

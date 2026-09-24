@@ -23,7 +23,6 @@
 | `bank_rules.py` | 姓名识别与员工付款分类 | 标准库；不加载 Excel、OCR 或 HTTP |
 | `integrations/read_client.py` | 只读白名单、账套身份校验、HTTP 传输、查询参数 | 共用 API 会话加载与配置 |
 | `read_api_checks.py` | 接口契约测试、诊断报告 | 只读客户端；生产功能不反向依赖它 |
-| `finance/snapshot.py` | 财务报表数据整理 | 只读客户端 |
 | `api.py`、`workflow.py` 等现有组件 | 金蝶操作、凭证处理及其他已有领域服务 | 保留现有职责，按实际需求继续整理 |
 
 业务规则不能反向导入命令入口；OCR 组件不能依赖流程编排；生产代码不能依赖接口测试模块。`tests/test_architecture.py` 检查这些边界，以及旧 API 类型兼容、业务规则无 IO 依赖、各来源命令分派及路径和参数传递。
@@ -79,7 +78,4 @@ Isolated login, setup, pipeline and upload workers use `python -m` package
 modules with an explicit workspace and environment. Package code neither edits
 `sys.path` nor executes files from `scripts/`.
 
-`finance/` owns the service, snapshot transformation and export. The external
-`scripts/finance/` directory retains only the Windows Excel installer. Workbook authoring uses the packaged
-`finance/build_template.py` and `template_layout.json` resource. Business configuration, templates and private sessions remain
-workspace resources; installation does not provision or copy these resources.
+Excel 财务看板、服务、模板生成器和宏安装器已迁至相邻的 DataAnalyser 项目。
