@@ -5,8 +5,8 @@ from pathlib import Path
 
 from openpyxl import Workbook
 
-from kdzwy_receipt_uploader import bank_exception_filter
-from kdzwy_receipt_uploader.bank_exception_filter import filter_bank_exception_pdfs
+from KingdeeReceiptUploader import bank_exception_filter
+from KingdeeReceiptUploader.bank_exception_filter import filter_bank_exception_pdfs
 
 
 def _write_statement(path: Path) -> None:

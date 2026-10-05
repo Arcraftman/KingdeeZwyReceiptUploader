@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from kdzwy_receipt_uploader.pipeline_runner import _cleanup_obsolete_source_maps
+from KingdeeReceiptUploader.pipeline_runner import _cleanup_obsolete_source_maps
 
 
 def test_sales_map_cleanup_removes_only_cross_source_duplicates(tmp_path: Path) -> None:

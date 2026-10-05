@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pymupdf
 
-from kdzwy_receipt_uploader import bank_receipt_ocr
+from KingdeeReceiptUploader import bank_receipt_ocr
 
 
 def _write_pdf(path: Path) -> None:

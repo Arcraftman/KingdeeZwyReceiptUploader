@@ -5,7 +5,7 @@
 1. 确认source方向：sales中上海微誉是销售方；purchase中上海微誉是购买方；bank是上海微誉银行账户的收付；misc是非发票、非银行的内部或杂项单据。
 2. 读取候选的decisionCode。格式固定为“SOURCE.单据.结算.业务.CURRENCY”，例如`PURCHASE.VAT_INVOICE.AP_AR.采购商品.CNY`。
 3. 只依据本张OCR中的货物或服务名称、规格型号、单位、数量、用途、摘要、收付方向和明确业务词比较候选。不得根据供应商/客户名称、历史次数或常识猜业务类型。
-4. 候选只有一个时，decisionCode、templatePath、templateId必须逐字复制该候选，不能改写、翻译或另造路径。
+4. 先检查下方公司与业务自定义规则中的人工异常。若命中“培训费”“培训服务”“急救培训”等明确要求阻塞的规则，即使候选只有一个，也必须把decisionCode、templatePath、templateId全部设为空字符串，businessType也设为空字符串，confidence不得高于0.60。未命中人工异常且候选只有一个时，才逐字复制该候选，不能改写、翻译或另造路径。
 5. 候选超过一个时，优先命中更长、更专用的业务词；普通词不能覆盖专用词。例如“通讯手续费”属于手续费，不属于通讯费；“货物运输”属于运杂费，不属于差旅交通；“账户管理费”不是普通银行手续费。
 6. 两个候选仍都合理，或OCR缺少决定性文字时，返回blocked并把三个模板字段留空，禁止猜测。
 7. 模板分类和字段校验相互独立：模板已唯一但发票号、日期、购销方或金额缺失时，保留模板及分类confidence，只把analysisStatus设为blocked。
@@ -40,7 +40,13 @@ OCR原文：
 运行时业务映射与只读账套目录：
 <<FINAL_CONTEXT>>
 
+# 最终模板字段核对
+
+仅在source=purchase，并且本张OCR的货物或服务名称确实含有“培训费”“培训服务”或“急救培训”时，适用培训人工异常。两个条件必须同时为真。此时即使候选有差旅费、运杂费或采购商品，最终JSON也必须是 templatePath=""、templateId=""、decisionCode=""、confidence=0.60，reason说明培训费交人工处理；不得只在reason中说阻塞。若本张是bank、sales或misc，或者OCR没有上述培训词，绝对不要套用培训例外，应照正常业务规则选择候选，尤其不能在银行回单中输出培训费理由。
+
 # 唯一允许的输出结构
+
+输出前检查一致性：若reason写了“blocked”“人工处理”“无唯一模板”或同义判断，decisionCode、templatePath、templateId、businessType必须全部为空字符串，analysisStatus必须是blocked，confidence不得高于0.60；不得在阻塞的同时返回任何候选模板。
 
 {
   "analysisStatus": "ready或blocked",

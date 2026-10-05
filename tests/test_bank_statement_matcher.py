@@ -4,7 +4,7 @@ import json
 from openpyxl import Workbook
 import pytest
 
-from kdzwy_receipt_uploader.bank_statement_matcher import (
+from KingdeeReceiptUploader.bank_statement_matcher import (
     BankStatementMatchError,
     collect_person_name_exclusions,
     extract_invoice_like_numbers,
@@ -315,7 +315,7 @@ def test_internal_transfer_matching_gate(tmp_path, remark, debit, credit, party,
 
 def test_statement_without_pdf_builds_truthful_evidence(tmp_path):
     from datetime import datetime
-    from kdzwy_receipt_uploader.bank_final_receipts import build_bank_ocr_artifacts, load_bank_records
+    from KingdeeReceiptUploader.bank_final_receipts import build_bank_ocr_artifacts, load_bank_records
     write_statement(tmp_path / 'alpha.xlsx', [(None, 'A12345', datetime(2026,8,3), None, None, 18.62, 0, '银行供应商', '手续费')])
     config = {'alpha': {'bank_account_number': '100204',
         'split': {'filename_index_length': 6, 'filename_index_prefix': 'A'},
@@ -332,7 +332,7 @@ def test_statement_without_pdf_builds_truthful_evidence(tmp_path):
 
 @pytest.mark.parametrize('remark', ['扣款（增值税缴税）', '扣款（社保缴税）', '本月公积 金扣款', '扣款（个税缴税）', '跳过', '手续费，跳过单独处理'])
 def test_remark_exception_excludes_statement_and_pdf(tmp_path, remark):
-    from kdzwy_receipt_uploader.bank_rules import DEFAULT_REMARK_EXCEPTIONS
+    from KingdeeReceiptUploader.bank_rules import DEFAULT_REMARK_EXCEPTIONS
     write_statement(tmp_path/'alpha.xlsx', [(None,'A12345',None,None,None,100,0,'单位',remark)])
     config={'alpha':{'bank_account_number':'100201',
         'split':{'filename_index_length':6,'filename_index_prefix':'A'},
@@ -348,6 +348,6 @@ def test_remark_exception_excludes_statement_and_pdf(tmp_path, remark):
 
 
 def test_explicit_skip_is_effective_without_configured_exceptions():
-    from kdzwy_receipt_uploader.bank_rules import remark_exception_match
+    from KingdeeReceiptUploader.bank_rules import remark_exception_match
     assert remark_exception_match('此笔手续费跳过', []) == '跳过'
     assert remark_exception_match('正常手续费', []) == ''

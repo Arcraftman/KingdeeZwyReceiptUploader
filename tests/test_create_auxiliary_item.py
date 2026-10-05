@@ -4,9 +4,9 @@ import sys
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / "src"))
+sys.path.insert(0, str(PROJECT))
 
-from kdzwy_receipt_uploader.auxiliary_items import create_auxiliary_item
+from KingdeeReceiptUploader.auxiliary_items import create_auxiliary_item
 
 
 class FakeApi:

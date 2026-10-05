@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from src.kdzwy_receipt_uploader.paths import ProjectPaths
-from src.kdzwy_receipt_uploader.workflow import build_voucher, find_receipts, load_snapshot
+from KingdeeReceiptUploader.paths import ProjectPaths
+from KingdeeReceiptUploader.workflow import build_voucher, find_receipts, load_snapshot
 
 
 def test_receipt_entry_ids_and_pdf(tmp_path: Path) -> None:

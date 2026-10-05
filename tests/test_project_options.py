@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from kdzwy_receipt_uploader.commands.initialize_company_month import normalize_month_defaults, normalize_source_settings
-from kdzwy_receipt_uploader.project_options import complete_project_options, write_project_options, schema_fields, DESCRIPTIONS
+from KingdeeReceiptUploader.commands.initialize_company_month import normalize_month_defaults, normalize_source_settings
+from KingdeeReceiptUploader.project_options import complete_project_options, write_project_options, schema_fields, DESCRIPTIONS
 
 
 def test_complete_fields_preserves_overrides_and_inherits_technical_defaults():

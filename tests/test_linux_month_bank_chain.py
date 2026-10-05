@@ -9,21 +9,21 @@ import sys
 import openpyxl
 import pymupdf
 
-from kdzwy_receipt_uploader.company_registry import load_company_profile, load_company_jobs
-from kdzwy_receipt_uploader.bank_receipt_splitter import split_configured_bank_pdfs
-from kdzwy_receipt_uploader.bank_receipt_ocr import run_bank_receipt_ocr
-from kdzwy_receipt_uploader.bank_statement_matcher import match_bank_statements
-from kdzwy_receipt_uploader.bank_final_receipts import (
+from KingdeeReceiptUploader.company_registry import load_company_profile, load_company_jobs
+from KingdeeReceiptUploader.bank_receipt_splitter import split_configured_bank_pdfs
+from KingdeeReceiptUploader.bank_receipt_ocr import run_bank_receipt_ocr
+from KingdeeReceiptUploader.bank_statement_matcher import match_bank_statements
+from KingdeeReceiptUploader.bank_final_receipts import (
     load_bank_records, build_bank_ocr_artifacts, source_values, generate_bank_final_receipts,
 )
-from kdzwy_receipt_uploader.receipts_ocr import analyze_ocr_and_choose_template
+from KingdeeReceiptUploader.receipts_ocr import analyze_ocr_and_choose_template
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False))
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
 
 
 def test_linux_month_to_bank_prepare(tmp_path):
@@ -34,9 +34,9 @@ def test_linux_month_to_bank_prepare(tmp_path):
         shutil.copytree(ROOT / folder, tmp_path / folder)
     shutil.copy2(ROOT / 'scripts/start.py', tmp_path / 'scripts/start.py')
     if os.name == 'nt':
-        shutil.copytree(ROOT / 'src', tmp_path / 'src', ignore=shutil.ignore_patterns('__pycache__'))
+        shutil.copytree(ROOT / 'KingdeeReceiptUploader', tmp_path / 'KingdeeReceiptUploader', ignore=shutil.ignore_patterns('__pycache__'))
     else:
-        (tmp_path / 'src').symlink_to(ROOT / 'src', target_is_directory=True)
+        (tmp_path / 'KingdeeReceiptUploader').symlink_to(ROOT / 'KingdeeReceiptUploader', target_is_directory=True)
     key = 'company_1'
     config_name = 'company_1_测试公司.json'
     config_path = tmp_path / 'config/companies' / config_name
@@ -56,20 +56,20 @@ def test_linux_month_to_bank_prepare(tmp_path):
     command = ([os.environ.get('COMSPEC', 'cmd.exe'), '/d', '/c', r'scripts\win\start.bat']
                if os.name == 'nt' else ['bash', 'scripts/linux/start.sh'])
     command += ['month', config_name, '2026-09', 'company_2']
-    env = {**os.environ, 'PYTHON_EXE': sys.executable, 'PYTHONUTF8': '1', 'PYTHONPATH': str(tmp_path / 'src'), 'KDZWY_PROJECT_ROOT': str(tmp_path),
+    env = {**os.environ, 'PYTHON_EXE': sys.executable, 'PYTHONUTF8': '1', 'PYTHONPATH': str(tmp_path), 'KDZWY_PROJECT_ROOT': str(tmp_path),
            'PATH': str(Path(sys.executable).parent) + os.pathsep + os.environ.get('PATH', '')}
     write(tmp_path / 'config/template_companies.json', {
         'version': 2, 'default_base_template': key,
         'template_companies': [{'key': key, 'name': '测试公司', 'directory': key, 'enabled': True}],
     })
-    created = subprocess.run([sys.executable, '-m', 'kdzwy_receipt_uploader.commands.create_company', '--name', '新公司'],
+    created = subprocess.run([sys.executable, '-m', 'KingdeeReceiptUploader.commands.create_company', '--name', '新公司'],
                              cwd=tmp_path, env=env, capture_output=True, text=True, timeout=30)
     assert created.returncode == 0, created.stdout + created.stderr
     assert json.loads((tmp_path / 'config/companies/company_3_新公司.json').read_text())['template_company'] == 'company_3'
     assert (tmp_path / 'templates/company_3/index.json').exists()
     result = subprocess.run(command, cwd=tmp_path, env=env, capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stdout + result.stderr
-    month = tmp_path / 'data/inbox/company_1_测试公司/2026-09'
+    month = tmp_path / 'runtime/data/inbox/company_1_测试公司/2026-09'
     project_path = month / 'project.json'
     project = json.loads(project_path.read_text())
     assert 'upload_to_dataset_enabled' not in project
@@ -102,7 +102,7 @@ def test_linux_month_to_bank_prepare(tmp_path):
     wb.active.append(['A123456', 12.3, 0, '测试银行', '银行手续费'])
     wb.save(input_dir / 'alpha.xlsx')
     wb.close()
-    generated = tmp_path / 'workspaces/account_1/company_1/2026-09/generated'
+    generated = tmp_path / 'runtime/workspaces/account_1/company_1/2026-09/generated'
     split = split_configured_bank_pdfs(configs, input_dir, generated / 'bank_receipts', generated / 'split.json')
     ocr = run_bank_receipt_ocr(split, generated / 'ocr/bank', workers=1, company='测试公司',
                               ocr_runner=lambda path: ('流水号 A123456\n银行手续费\n记账日期：2026-09-01\n金额12.30', 'fake-ocr'))

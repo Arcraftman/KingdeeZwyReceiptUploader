@@ -6,18 +6,18 @@ import tempfile
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / "src"))
+sys.path.insert(0, str(PROJECT))
 
-from kdzwy_receipt_uploader.month_config import MonthConfig
-from kdzwy_receipt_uploader.receipt_generation import generate_receipts
+from KingdeeReceiptUploader.month_config import MonthConfig
+from KingdeeReceiptUploader.receipt_generation import generate_receipts
 
 
 def main() -> None:
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        month = root / "data" / "inbox" / "company_17867515_上海微誉信息技术有限公司" / "2026-08"
+        month = root / "runtime" / "data" / "inbox" / "company_17867515_上海微誉信息技术有限公司" / "2026-08"
         input_root = month / "input"
-        receipt_root = root / "workspaces" / "account_1" / "company_17867515" / "2026-08" / "generated" / "receipts" / "sales"
+        receipt_root = root / "runtime" / "workspaces" / "account_1" / "company_17867515" / "2026-08" / "generated" / "receipts" / "sales"
         (input_root / "sales").mkdir(parents=True)
         for code in ("1001", "1002", "1003"):
             (input_root / "sales" / f"dzfp_{code}_customer.pdf").write_bytes(b"%PDF")

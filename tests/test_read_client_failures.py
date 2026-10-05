@@ -4,8 +4,8 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
-from kdzwy_receipt_uploader.api import KdzwyApi
-from kdzwy_receipt_uploader.integrations.read_client import CheckFailure, ReadClient
+from KingdeeReceiptUploader.api import KdzwyApi
+from KingdeeReceiptUploader.integrations.read_client import CheckFailure, ReadClient
 
 
 @pytest.fixture
@@ -14,7 +14,11 @@ def client(monkeypatch, tmp_path):
     return ReadClient(tmp_path / 'session', '1', '公司')
 
 
-@pytest.mark.parametrize('raw', [b'invalid', b'[]', b'x' * (10 * 1024 * 1024 + 1), b'{"code":500,"data":{}}'])
+@pytest.mark.parametrize(
+    'raw',
+    [b'invalid', b'[]', b'x' * (10 * 1024 * 1024 + 1), b'{"code":500,"data":{}}'],
+    ids=['invalid-json', 'wrong-shape', 'oversize', 'business-error'],
+)
 def test_bad_response(client, raw):
     response = Mock(status=200)
     response.read.return_value = raw

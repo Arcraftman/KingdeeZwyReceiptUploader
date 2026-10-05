@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "kdzwy-receipt-uploader"
+name = "kingdee-receipt-uploader"
 version = "0.1.0"
 description = "Authorized Kdzwy voucher and PDF attachment uploader"
 requires-python = ">=3.10"
@@ -22,41 +22,47 @@ ocr = [
 dev = ["pytest>=8,<10", "ruff>=0.11,<1", "build>=1,<2", "coverage[toml]>=7.10,<8", "mypy>=1.14,<2", "setuptools>=68", "wheel>=0.45"]
 
 [project.scripts]
-kdzwy-receipts = "kdzwy_receipt_uploader.command_dispatch:main"
+kingdee-receipts = "KingdeeReceiptUploader.command_dispatch:main"
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["."]
+include = ["KingdeeReceiptUploader*"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["."]
+testpaths = ["tests"]
+cache_dir = "runtime/cache/pytest"
 
 [tool.ruff]
 target-version = "py310"
+cache-dir = "runtime/cache/ruff"
 
 [tool.ruff.lint]
 select = ["E9", "F821", "F822", "F823"]
 
 [tool.coverage.run]
 branch = true
-source = ["kdzwy_receipt_uploader"]
+source = ["KingdeeReceiptUploader"]
+data_file = "runtime/outputs/quality/.coverage"
 
 [tool.coverage.report]
 show_missing = true
 
 [tool.coverage.json]
-output = "coverage.json"
+output = "runtime/outputs/quality/coverage.json"
 
 [tool.mypy]
 python_version = "3.10"
+cache_dir = "runtime/cache/mypy"
 files = [
-  "src/kdzwy_receipt_uploader/workflow.py",
-  "src/kdzwy_receipt_uploader/upload_journal.py",
-  "src/kdzwy_receipt_uploader/upload_contracts.py",
-  "src/kdzwy_receipt_uploader/application/contracts.py",
-  "src/kdzwy_receipt_uploader/application/context.py",
-  "src/kdzwy_receipt_uploader/config.py",
-  "src/kdzwy_receipt_uploader/month_config.py",
-  "src/kdzwy_receipt_uploader/bank_rules.py",
+  "KingdeeReceiptUploader/workflow.py",
+  "KingdeeReceiptUploader/upload_journal.py",
+  "KingdeeReceiptUploader/upload_contracts.py",
+  "KingdeeReceiptUploader/application/contracts.py",
+  "KingdeeReceiptUploader/application/context.py",
+  "KingdeeReceiptUploader/config.py",
+  "KingdeeReceiptUploader/month_config.py",
+  "KingdeeReceiptUploader/bank_rules.py",
 ]
 strict = true
 follow_imports = "silent"

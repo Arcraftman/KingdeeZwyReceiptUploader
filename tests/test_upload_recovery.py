@@ -11,16 +11,16 @@ from unittest.mock import Mock
 
 import pytest
 
-from kdzwy_receipt_uploader import cli
-from kdzwy_receipt_uploader.models import ApiError
-from kdzwy_receipt_uploader.paths import ProjectPaths
-from kdzwy_receipt_uploader.upload_journal import UploadJournal, UploadRecoveryRequired, exclusive_lock
-from kdzwy_receipt_uploader.workflow import load_receipt, process_one
+from KingdeeReceiptUploader import cli
+from KingdeeReceiptUploader.models import ApiError
+from KingdeeReceiptUploader.paths import ProjectPaths
+from KingdeeReceiptUploader.upload_journal import UploadJournal, UploadRecoveryRequired, exclusive_lock
+from KingdeeReceiptUploader.workflow import load_receipt, process_one
 
 
 @pytest.fixture
 def upload(tmp_path, monkeypatch):
-    monkeypatch.setattr('kdzwy_receipt_uploader.workflow.time.sleep', lambda _: None)
+    monkeypatch.setattr('KingdeeReceiptUploader.workflow.time.sleep', lambda _: None)
     pdf = tmp_path / 'invoice.pdf'
     pdf.write_bytes(b'%PDF-1.4 fake')
     payload = {'schemaVersion': '1.0', 'receiptId': 'receipt-001', 'source': 'bank', 'voucher': {
@@ -37,7 +37,8 @@ def upload(tmp_path, monkeypatch):
     api.upload_invoice_pdf_v1.return_value = {'data': [{'fileId': 'file-1', 'uploadStatus': True}]}
     api.get_voucher_number.return_value = {'vchNum': 12, 'year': '2026', 'period': '9'}
     api.save_voucher_v1.return_value = 'voucher-12'
-    api.get_voucher_v1.return_value = {'id': 'voucher-12', 'entries': [], 'attachments': 1, 'usedAttachments': 1}
+    api.get_voucher_v1.return_value = {'id': 'voucher-12', 'date': '2026-09-01', 'yearPeriod': 202609, 'entries': [], 'attachments': 1, 'usedAttachments': 1}
+    api.get_voucher_attachment_rows_v1.return_value = [{'voucherId': 'voucher-12', 'fileId': 'file-1'}]
     journal = UploadJournal(tmp_path / 'journal', 'tenant-1', receipt.receipt_id)
     return path, receipt, api, journal
 
@@ -51,7 +52,10 @@ def test_verified_receipt_is_not_submitted_again(upload):
     _, receipt, api, journal = upload
     first = process_one(receipt, api, journal)
     second = process_one(receipt, api, reopen(journal, receipt))
-    assert first == second and first['voucherId'] == 'voucher-12'
+    assert first['voucherId'] == second['voucherId'] == 'voucher-12'
+    assert second['uploadAction'] == 'reused_verified'
+    assert second['remoteCheckedAt']
+    assert second['completedAt'] == first['completedAt']
     api.upload_invoice_pdf_v1.assert_called_once()
     api.save_voucher_v1.assert_called_once()
     api.bind_voucher_files_v1.assert_called_once()
@@ -81,17 +85,18 @@ def test_saved_voucher_readback_timeout_resumes_without_save_or_upload(upload):
     api.upload_invoice_pdf_v1.assert_called_once()
 
 
-@pytest.mark.parametrize('used', [0, 1])
-def test_uncertain_bind_is_only_read_back_never_repeated(upload, used):
+@pytest.mark.parametrize('linked', [False, True])
+def test_uncertain_bind_is_only_read_back_never_repeated(upload, linked):
     _, receipt, api, journal = upload
     api.bind_voucher_files_v1.side_effect = TimeoutError()
     with pytest.raises(TimeoutError):
         process_one(receipt, api, journal)
-    api.get_voucher_v1.return_value['usedAttachments'] = used
-    if used:
+    api.get_voucher_v1.return_value['usedAttachments'] = 0
+    api.get_voucher_attachment_rows_v1.return_value = ([{'voucherId': 'voucher-12', 'fileId': 'file-1'}] if linked else [])
+    if linked:
         assert process_one(receipt, api, reopen(journal, receipt))['attachmentStatus'] == 'uploaded_linked_and_verified'
     else:
-        with pytest.raises(UploadRecoveryRequired, match='绑定结果不明'):
+        with pytest.raises(UploadRecoveryRequired, match='附件列表缺少'):
             process_one(receipt, api, reopen(journal, receipt))
     api.save_voucher_v1.assert_called_once()
     api.bind_voucher_files_v1.assert_called_once()
@@ -149,7 +154,7 @@ def test_atomic_replace_failure_keeps_previous_intent(upload, monkeypatch):
     _, receipt, api, journal = upload
     journal.load(receipt)
     old = journal.path.read_bytes()
-    monkeypatch.setattr('kdzwy_receipt_uploader.upload_journal.os.replace', Mock(side_effect=PermissionError('locked')))
+    monkeypatch.setattr('KingdeeReceiptUploader.upload_journal.os.replace', Mock(side_effect=PermissionError('locked')))
     with pytest.raises(PermissionError):
         process_one(receipt, api, journal)
     assert journal.path.read_bytes() == old
@@ -170,7 +175,7 @@ def test_corrupted_journal_blocks_network_writes(upload, bad):
 
 def test_os_lock_released_after_forced_process_exit(tmp_path):
     lock = tmp_path / 'process.lock'
-    code = "from pathlib import Path; from kdzwy_receipt_uploader.upload_journal import exclusive_lock; import os;\nwith exclusive_lock(Path(%r)):\n os._exit(23)" % str(lock)
+    code = "from pathlib import Path; from KingdeeReceiptUploader.upload_journal import exclusive_lock; import os;\nwith exclusive_lock(Path(%r)):\n os._exit(23)" % str(lock)
     child = subprocess.run([sys.executable, '-c', code], timeout=20)
     assert child.returncode == 23
     with exclusive_lock(lock):
@@ -179,18 +184,20 @@ def test_os_lock_released_after_forced_process_exit(tmp_path):
                 pytest.fail('concurrent lock acquired')
 
 
-def test_checkpoint_failure_does_not_duplicate_on_next_batch(upload, monkeypatch):
+def test_new_batch_has_no_saved_success_checkpoint(upload):
     path, receipt, api, _ = upload
     paths = ProjectPaths.from_root(path.parent)
     paths.ensure()
     ledger = path.parent / 'exceptions.json'
-    monkeypatch.setattr(cli, '_write_upload_checkpoint', Mock(side_effect=OSError('locked')))
     for _ in range(2):
         assert cli.run_confirm_sequential([(path, receipt)], api, paths, ledger, 'bank') == (False, 1)
-    api.save_voucher_v1.assert_called_once()
+    assert api.save_voucher_v1.call_count == 2
+    assert 'uploaded' not in json.loads(path.read_text(encoding='utf-8'))
+    assert not list((paths.processing / 'uploads').glob('*.json'))
+    assert not (paths.logs / 'run.jsonl').exists()
 
 
-def test_batch_readback_failure_stops_next_and_resumes_first(upload):
+def test_batch_readback_failure_stops_next_and_new_run_starts_fresh(upload):
     path, receipt, api, _ = upload
     paths = ProjectPaths.from_root(path.parent)
     paths.ensure()
@@ -202,7 +209,7 @@ def test_batch_readback_failure_stops_next_and_resumes_first(upload):
     assert path.exists()
     api.get_voucher_v1.side_effect = None
     assert cli.run_confirm_sequential([(path, receipt)], api, paths, ledger, 'bank') == (False, 1)
-    api.save_voucher_v1.assert_called_once()
+    assert api.save_voucher_v1.call_count == 2
 
 
 @pytest.mark.parametrize('failure, attempts', [
@@ -306,10 +313,86 @@ def test_copied_journal_from_other_tenant_is_rejected(upload):
 
 
 def test_integer_trailing_zeros_survive_voucher_serialization(upload):
-    from kdzwy_receipt_uploader.workflow import build_voucher
+    from KingdeeReceiptUploader.workflow import build_voucher
     _, receipt, _, _ = upload
     entry = receipt.voucher['entries'][0]
     entry.update(amount=100, amountFor=100, rate=10, qty=20, price=50)
     payload = build_voucher(receipt, {'vchNum': 1, 'year': '2026', 'period': '9'}, '123')
     actual = payload['entries'][0]
     assert [actual[k] for k in ('amount','amountFor','rate','qty','price')] == ['100','100','10','20','50']
+
+
+@pytest.mark.parametrize("detail", [{}, {"id":"other"}, {"id":"voucher-12", "date":"2026-10-01", "yearPeriod":202609}])
+def test_verified_checkpoint_requires_current_remote_confirmation(upload, detail):
+    _, receipt, api, journal = upload
+    process_one(receipt, api, journal)
+    api.get_voucher_v1.return_value = detail
+    with pytest.raises(UploadRecoveryRequired, match="历史上传记录的远端复核未通过"):
+        process_one(receipt, api, reopen(journal, receipt))
+    api.save_voucher_v1.assert_called_once()
+    api.upload_invoice_pdf_v1.assert_called_once()
+    api.bind_voucher_files_v1.assert_called_once()
+
+
+def test_new_each_run_discards_completed_local_state(upload):
+    _, receipt, api, journal = upload
+    first = process_one(receipt, api, journal, new_each_run=True)
+    assert first['status'] == 'submitted_and_verified'
+    assert not journal.path.exists()
+    second = process_one(receipt, api, reopen(journal, receipt), new_each_run=True)
+    assert second['status'] == 'submitted_and_verified'
+    assert not journal.path.exists()
+    assert api.save_voucher_v1.call_count == 2
+
+
+def test_declared_attachment_count_is_not_binding_proof(upload):
+    _, receipt, api, journal = upload
+    detail = api.get_voucher_v1.return_value
+    detail['usedAttachments'] = 0
+    detail['fileIds'] = []
+    api.get_voucher_attachment_rows_v1.return_value = []
+    with pytest.raises(UploadRecoveryRequired, match='附件列表缺少'):
+        process_one(receipt, api, journal)
+    assert json.loads(journal.path.read_text())['phase'] == 'binding'
+    assert api.save_voucher_v1.call_count == 1
+    assert api.bind_voucher_files_v1.call_count == 1
+    with pytest.raises(UploadRecoveryRequired, match='附件列表缺少'):
+        process_one(receipt, api, reopen(journal, receipt))
+    api.save_voucher_v1.assert_called_once()
+
+
+def test_voucher_detail_counters_zero_but_file_list_linked_succeeds(upload):
+    _, receipt, api, journal = upload
+    api.get_voucher_v1.return_value.update(usedAttachments=0, fileIds=[])
+    result = process_one(receipt, api, journal)
+    assert result['attachmentStatus'] == 'uploaded_linked_and_verified'
+    assert process_one(receipt, api, reopen(journal, receipt))['uploadAction'] == 'reused_verified'
+    api.save_voucher_v1.assert_called_once()
+
+
+def test_attachment_list_for_other_voucher_cannot_validate(upload):
+    _, receipt, api, journal = upload
+    api.get_voucher_attachment_rows_v1.return_value = [{'voucherId': 'other', 'fileId': 'file-1'}]
+    with pytest.raises(UploadRecoveryRequired, match='附件列表缺少'):
+        process_one(receipt, api, journal)
+    assert json.loads(journal.path.read_text())['phase'] == 'binding'
+    api.save_voucher_v1.assert_called_once()
+
+
+@pytest.mark.parametrize('field,value', [('id','wrong'), ('date','2026-10-01'), ('yearPeriod',202610)])
+def test_save_readback_must_match_identity_and_period(upload, field, value):
+    _, receipt, api, journal = upload
+    api.get_voucher_v1.return_value[field] = value
+    with pytest.raises(UploadRecoveryRequired):
+        process_one(receipt, api, journal)
+    assert json.loads(journal.path.read_text())['phase'] == 'saved'
+    api.save_voucher_v1.assert_called_once()
+
+
+def test_verified_checkpoint_read_error_never_resubmits(upload):
+    _, receipt, api, journal = upload
+    process_one(receipt, api, journal)
+    api.get_voucher_v1.side_effect = ApiError("session expired")
+    with pytest.raises(UploadRecoveryRequired, match="本次未新建"):
+        process_one(receipt, api, reopen(journal, receipt))
+    api.save_voucher_v1.assert_called_once()

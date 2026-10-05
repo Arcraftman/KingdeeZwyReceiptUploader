@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from src.kdzwy_receipt_uploader.bank_receipt_verifier import verify_bank_receipts
+from KingdeeReceiptUploader.bank_receipt_verifier import verify_bank_receipts
 
 
 def _receipt(*, receipt_id: str, draft: bool, valid: bool) -> dict:

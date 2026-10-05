@@ -4,9 +4,9 @@ import sys
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / "src"))
+sys.path.insert(0, str(PROJECT))
 
-from kdzwy_receipt_uploader.voucher_templates import TemplateContext, TemplateError, VoucherTemplateEngine  # noqa: E402
+from KingdeeReceiptUploader.voucher_templates import TemplateContext, TemplateError, VoucherTemplateEngine  # noqa: E402
 
 
 def main() -> None:

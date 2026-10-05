@@ -1,7 +1,7 @@
 import json
 from types import SimpleNamespace
 import pytest
-from kdzwy_receipt_uploader.ocr.rules import _rule_candidates
+from KingdeeReceiptUploader.ocr.rules import _rule_candidates
 
 
 @pytest.mark.parametrize('name', ['张三', 'TIPS电子缴税款业务待报解预算收入', '测试公司'])

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 PROJECT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(PROJECT / "src"))
+sys.path.insert(0, str(PROJECT))
 
 AUXILIARY_FIELD_BY_CLASS = {
     1: "customerId",
@@ -26,7 +26,7 @@ AUXILIARY_FIELD_BY_CLASS = {
     6: "deptId",
 }
 
-DEFAULT_OUTPUT = PROJECT / "workspaces" / "diagnostics" / "accountid_auxiliary_relation.report.json"
+DEFAULT_OUTPUT = PROJECT / "runtime" / "workspaces" / "diagnostics" / "accountid_auxiliary_relation.report.json"
 
 
 def load_auxiliary_ids(path: Path) -> tuple[dict[int, set[str]], dict[str, int]]:

@@ -6,9 +6,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / "src"))
+sys.path.insert(0, str(PROJECT))
 
-from kdzwy_receipt_uploader.item_class_maps import ItemClassMapStore, format_item_number
+from KingdeeReceiptUploader.item_class_maps import ItemClassMapStore, format_item_number
 
 
 def main() -> None:

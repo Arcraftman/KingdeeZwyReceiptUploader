@@ -9,15 +9,15 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'src'))
-from kdzwy_receipt_uploader.template_catalog import TemplateCatalog
-from kdzwy_receipt_uploader.receipts_ocr import (
+sys.path.insert(0, str(ROOT))
+from KingdeeReceiptUploader.template_catalog import TemplateCatalog
+from KingdeeReceiptUploader.receipts_ocr import (
     OcrArtifact, OcrPipelineError, _rule_candidates, enforce_template_explanation,
 )
-from kdzwy_receipt_uploader.final_template_sample import validate_filled_entries
-from kdzwy_receipt_uploader.company_registry import load_template_companies, resolve_company_template
+from KingdeeReceiptUploader.final_template_sample import validate_filled_entries
+from KingdeeReceiptUploader.company_registry import load_template_companies, resolve_company_template
 
-COMPANIES = {'company_20139879': (19, 244), 'company_21726397': (26, 118)}
+COMPANIES = {'company_20139879': (20, 244), 'company_21726397': (27, 118)}
 FIXTURES = json.loads((ROOT / 'tests/fixtures/company_templates_2026_08.json').read_text())
 
 
@@ -89,8 +89,12 @@ class AugustCompanyTemplatesTest(unittest.TestCase):
                 codes.append(t['decisionCode'])
                 refs = t.get('historicalEvidence', {}).get('voucherRefs', [])
                 if not refs:
-                    self.assertEqual(t['businessType'], '费用报销')
-                    self.assertIn('用户确认', t['usageNotes'])
+                    if r['id'] == 'bank-internal-transfer':
+                        self.assertEqual(t['businessType'], '内部转账')
+                        self.assertEqual(t['matchRules']['flowDirections'], ['inflow'])
+                    else:
+                        self.assertEqual(t['businessType'], '费用报销')
+                        self.assertIn('用户确认', t['usageNotes'])
                 evidence_count = sum(self.evidence_period is None or v['period'] == self.evidence_period for v in refs)
                 case_count = sum(c['templatePath'] == r['path'] for c in cases)
                 # The original August snapshot predates newly added templates.

@@ -2,7 +2,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from kdzwy_receipt_uploader.commands.login_companies import authenticated_user_payload, wait_authenticated_context
+from KingdeeReceiptUploader.commands.login_companies import authenticated_user_payload, wait_authenticated_context
 
 
 @pytest.mark.parametrize('payload', [None, {}, {'data': {}}, {'data': {'id': 1}, 'code': 401},
@@ -33,7 +33,7 @@ def test_wrong_session_never_passes_even_at_old_success_url():
     page.is_closed.return_value = False
     context = Mock(pages=[page])
     context.request.get.return_value.json.return_value = {'code': 401, 'data': None}
-    with patch('kdzwy_receipt_uploader.commands.login_companies.time.monotonic', side_effect=[0,0,0,0,3,3]):
+    with patch('KingdeeReceiptUploader.commands.login_companies.time.monotonic', side_effect=[0,0,0,0,3,3]):
         with pytest.raises(RuntimeError, match='有效登录会话'):
             wait_authenticated_context(context, timeout=2, progress=Mock())
 

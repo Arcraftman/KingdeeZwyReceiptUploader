@@ -1,10 +1,10 @@
 import pytest
 
-from kdzwy_receipt_uploader.bank_final_receipts import (
+from KingdeeReceiptUploader.bank_final_receipts import (
     BankFinalReceiptError, source_values, validate_bank_analysis_rules,
 )
-from kdzwy_receipt_uploader.receipts_ocr import bank_amount_snapshot
-from kdzwy_receipt_uploader.preload_items import preload_bank_counterparties
+from KingdeeReceiptUploader.receipts_ocr import bank_amount_snapshot
+from KingdeeReceiptUploader.preload_items import preload_bank_counterparties
 from test_bank_preload_items import FakeApi
 
 

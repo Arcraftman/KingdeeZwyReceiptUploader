@@ -76,7 +76,7 @@ month 17867515 2026-09 20151038
 ```text
 config/companies/company_<company_id>_<真实公司名>.json
 templates/company_<company_id>/
-data/inbox/company_<company_id>_<真实公司名>/<YYYY-MM>/
+runtime/data/inbox/company_<company_id>_<真实公司名>/<YYYY-MM>/
 ```
 
 其他菜单命令：
@@ -97,7 +97,7 @@ quit       退出
 月份初始化后编辑：
 
 ```text
-data/inbox/company_<id>_<公司名>/<YYYY-MM>/project.json
+runtime/data/inbox/company_<id>_<公司名>/<YYYY-MM>/project.json
 ```
 
 标准结构：
@@ -241,6 +241,8 @@ scripts\win\start.bat confirm-all company_17867515_上海微誉信息技术有�
 
 两个入口都会要求再次输入确认文本。跨主体目标也必须由当月 `project.json` 显式许可。
 
+提交前逐张核对 `generated/ocr/<source>/template_analysis.json`：分析未就绪、模板为空、置信度低于 0.90 或缺少分析的 receipt 不进入本次提交，其余通过现有校验的 receipt 继续。排除原因写在 `generated/maps/<source>/upload_exclusions.report.json`；银行的 PDF 和 receipt 校验也只检查本次可提交集合。该隔离不修改原始 OCR、分析和 receipt，修正后可重新运行。
+
 清除指定公司、指定月份的本地上传断点：
 
 ```bat
@@ -334,7 +336,7 @@ bank 入口只读取和校验当月 `project.json`，不会自动增加银行或
 | `config/template_companies.json` | 可用模板公司及默认基础模板 | 模板维护者 |
 | `config/companies/company_<id>_<公司名>.json` | 资料公司身份和共享模板 | 初始化命令 |
 | `runtime/registry/accountbooks.json` | 本次发现的可访问账套与会话路径 | 系统自动生成 |
-| `data/inbox/<公司>/<月>/project.json` | 该月目标、输入、业务开关和全部银行规则 | 用户每月维护 |
+| `runtime/data/inbox/<公司>/<月>/project.json` | 该月目标、输入、业务开关和全部银行规则 | 用户每月维护 |
 
 配置优先级只有：技术默认值 → 当月共享 `defaults` → 当月 source 精确运行字段及直接覆盖 → 命令行维护性临时覆盖。
 
@@ -343,12 +345,14 @@ bank 入口只读取和校验当月 `project.json`，不会自动增加银行或
 ```text
 scripts/linux/、scripts/win/      跨平台启动入口
 config/                         稳定配置与本地私密配置
-data/inbox/<公司>/<月>/         原始资料和该月 project.json
+runtime/data/inbox/<公司>/<月>/         原始资料和该月 project.json
 templates/<模板公司>/           跨月份共享模板与提示词
 runtime/registry/               自动发现的账套注册表
-http_sessions/                  登录和公司会话
-workspaces/<账号>/<目标账套>/   隔离生成物、状态和日志
-src/                            核心代码
+runtime/http_sessions/          登录和公司会话
+runtime/workspaces/<账号>/<目标账套>/   隔离生成物、状态和日志
+runtime/outputs/               生成报告与本地构建结果
+runtime/cache/                 测试与构建缓存
+KingdeeReceiptUploader/                            核心代码
 scripts/                        Python 和 PowerShell 实现
 tests/                          自动化测试
 ```

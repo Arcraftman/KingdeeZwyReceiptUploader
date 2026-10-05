@@ -11,9 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.mark.parametrize('script', ['run_pipeline.py', 'initialize_company_month.py', 'verify_bank_receipts.py'])
 def test_python_command_help(script, tmp_path):
-    result = subprocess.run([sys.executable, '-m', 'kdzwy_receipt_uploader.commands.' + script.removesuffix('.py'), '--help'],
+    result = subprocess.run([sys.executable, '-m', 'KingdeeReceiptUploader.commands.' + script.removesuffix('.py'), '--help'],
                             cwd=tmp_path, capture_output=True, text=True, encoding='utf-8',
-                            env={**os.environ, 'PYTHONUTF8': '1', 'PYTHONPATH': str(ROOT / 'src'), 'KDZWY_PROJECT_ROOT': str(ROOT)}, timeout=20)
+                            env={**os.environ, 'PYTHONUTF8': '1', 'PYTHONPATH': str(ROOT), 'KDZWY_PROJECT_ROOT': str(ROOT)}, timeout=20)
     assert result.returncode == 0, result.stderr
     assert 'usage:' in result.stdout.lower()
 

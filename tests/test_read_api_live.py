@@ -11,8 +11,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'src'))
-from kdzwy_receipt_uploader.read_api_checks import (
+sys.path.insert(0, str(ROOT))
+from KingdeeReceiptUploader.read_api_checks import (
     DEPENDENT_IDS, load_cases, run_company_checks, write_report,
 )
 

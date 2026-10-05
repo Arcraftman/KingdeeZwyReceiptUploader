@@ -6,11 +6,11 @@ from pathlib import Path
 from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT / "src") not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT / "src"))
+if str(PROJECT_ROOT / "KingdeeReceiptUploader") not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-from kdzwy_receipt_uploader.models import AttachmentFile
-from kdzwy_receipt_uploader.workflow import find_receipts, process_one
+from KingdeeReceiptUploader.models import AttachmentFile
+from KingdeeReceiptUploader.workflow import find_receipts, process_one
 
 
 class FakeApi:
@@ -40,7 +40,12 @@ class FakeApi:
 
     def get_voucher_v1(self, voucher_id: Any) -> dict[str, Any]:
         self.calls.append((f"/jdy-fi/fake-db/gl/v1/voucher/{voucher_id}", None))
-        return {"id": voucher_id, "entries": [], "attachments": 1, "usedAttachments": 1}
+        return {"id": voucher_id, "date": "2026-07-31", "yearPeriod": 202607,
+                "entries": [], "attachments": 1, "usedAttachments": 1}
+
+    def get_voucher_attachment_rows_v1(self, voucher_id: Any) -> list[dict[str, Any]]:
+        self.calls.append((f"/jdy-fi/fake-db/att/v1/file/url-list/{voucher_id}", None))
+        return [{"voucherId": str(voucher_id), "fileId": "file-1"}]
 
     def upload_invoice_pdf_v1(self, file: AttachmentFile) -> dict[str, Any]:
         self.calls.append(("/jdy-fi-rpt/fake-db/v1/invoice/discern", [file.path.name]))
@@ -81,7 +86,7 @@ def test_full_five_step_chain(tmp_path: Path) -> None:
     pdf.write_bytes(b"%PDF-1.4 fake")
     map_path = tmp_path / "xlsx_pdf_map.json"
     map_path.write_text(json.dumps({"INV-001": str(pdf)}), encoding="utf-8")
-    from kdzwy_receipt_uploader.map_lookup import InvoicePdfMap
+    from KingdeeReceiptUploader.map_lookup import InvoicePdfMap
     payload = {
         "schemaVersion": "1.0",
         "receiptId": "chain-test-001",
@@ -117,6 +122,7 @@ def test_full_five_step_chain(tmp_path: Path) -> None:
         "/jdy-fi/fake-db/gl/v1/voucher/voucher-88",
         "/jdy-fi/fake-db/att/v1/file/bind-vch",
         "/jdy-fi/fake-db/gl/v1/voucher/voucher-88",
+        "/jdy-fi/fake-db/att/v1/file/url-list/voucher-88",
     ]
 
 

@@ -74,7 +74,7 @@ have been translated.
 
 ## Installed CLI
 
-`pip install -e .` exposes `kdzwy-receipts` with the same subcommands. A built
+`pip install -e .` exposes `kingdee-receipts` with the same subcommands. A built
 wheel also contains the command implementations, login and pipeline workers;
 runtime commands do not depend on the source scripts directory.
 
@@ -87,14 +87,14 @@ diagnostic command additionally uses `tests/fixtures/read_api_cases.json` from
 the workspace; this diagnostic fixture is not embedded in the wheel.
 
 Existing option-based receipt calls remain supported;
-`kdzwy-receipts receipts --help` shows their options.
+`kingdee-receipts receipts --help` shows their options.
 
 ## Supported entry points and testing
 
 Only `scripts/linux/start.sh`, `scripts/win/start.bat`, `scripts/win/start.ps1`
-and the installed `kdzwy-receipts` command are user-facing command launchers.
+and the installed `kingdee-receipts` command are user-facing command launchers.
 The old root `commands/` and `scripts/commands/` directories have been removed.
-Internal implementations live in `kdzwy_receipt_uploader.commands`.
+Internal implementations live in `KingdeeReceiptUploader.commands`.
 
 Tests exercise English help, argument preservation, nonzero exit propagation,
 confirmation cancellation, lock release and month creation using the new

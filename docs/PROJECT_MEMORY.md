@@ -238,7 +238,7 @@ the new launchers. The obsolete historical README manual was removed.
 
 ## Packaged command implementation
 
-Moved all scripts/commands implementations into src/kdzwy_receipt_uploader/commands
+Moved all scripts/commands implementations into KingdeeReceiptUploader/commands
 and removed scripts/commands. Dispatch calls packaged functions directly; worker
 processes use Python -m modules. project_runtime provides scoped workspace context
 and worker environment propagation without a mutable global ROOT. Finance runtime
@@ -479,3 +479,20 @@ Desktop Excel verify-twelve-months.ps1 on a test-only XLSM exercised all 12 sele
 当前201条流水：196条匹配、4条备注排除、1条内部转账跳过。公积金receipt由匹配阶段移入remark_exception_receipts留存，当前automatic194/manual2；196张既有凭证复用无覆盖，分析阻塞0，只有手续费7.20和13.50两张待绑定PDF。当前批次未上传，状态waiting_for_pdf_binding。此前三条模板阻塞已不属于本批，历史分析结果可以保留但不进入上传。
 
 - 2026-09-22 17:13新批次完成：两笔手续费用户提供PDF路径，经修正JSON反斜杠转义及首笔.pdf后缀后，196张凭证全部上传微誉测试并回读确认，196个不同voucherId，记-299至记-494；两张人工凭证为记-493/494。待上传0，缺PDF0，四类税费/公积金仍排除单独处理，未上传PDF汇总14份。状态已更新succeeded，上传证明generated/maps/bank/upload_complete.report.json。
+
+## 2026-09-29 历史上传缓存提示修复
+命中verified日志后不再直接返回历史成功：只读get_voucher_v1核对凭证ID、辅助核算及usedAttachments；远端缺失/读取失败/附件不足阻塞，绝不自动重新保存或绑定。复核成功增加uploadAction=reused_verified和remoteCheckedAt，保留原completedAt；控制台显示“历史凭证远端复核通过（本次未新建）”。本轮仅离线测试，没有操作远端或重置上传日志。
+
+## 2026-09-29 登录会话复用
+start和run触发的login_companies优先读取已有目标账套session，以只读getSystemParams验证companyId/DBID。有效则跳过主账号登录、账套发现、token交换和cookie重写；失效/缺失再登录。网络故障不当作cookie失效触发浏览器。显式discover仍发现新账套，--refresh仍强制刷新，指定账套只处理对应登录账号。离线测试验证，本轮未真实登录或上传。
+## 2026-10-01 凭证附件回查口径修正
+
+`get_voucher_v1` 的 `attachments` 为声明数量，而 `usedAttachments=0`、`fileIds=[]` 在已成功绑定的凭证上也可能出现，不能据此判定电子附件未绑定。微誉测试 2026-08 首张销售凭证 `825873207142172` 只读回查显示详情为 `usedAttachments=0`、`fileIds=[]`，而网页前端使用的 `/att/v1/file/url-list/{voucherId}` 返回同一 `voucherId` 与已上传 `fileId=100001748` 的关联。上传成功与历史恢复现改用该附件列表逐项核对 voucherId/fileId；`binding` 阶段只读恢复，不重复建凭证或重绑。该首张销售凭证已按新规则只读复核并把本地 journal 转为 `verified`。用户的 `run` 已授权实际执行；不要因这类回查字段差异清空上传日志或要求重复确认。
+
+## 2026-10-01 最新上传状态口径
+
+用户要求不再持久保存任何已上传凭证状态，并明确选择“重跑时远端无法确认则视为新凭证继续上传”。当前生产 CLI 每次均按新批次处理：上传期间保留临时 journal 与锁，成功回查后删除 journal；不写成功审计、receipt 的 uploaded/uploadResult 或 bank_attachment_uploads.jsonl。真实提交入口会清理该来源的旧完成状态；银行未上传 PDF 仅按本次运行内存中的成功绑定附件计算。该口径覆盖上面关于历史 verified 日志防重的旧说明。同月重跑可能重复记账，操作员需自行核对远端账套。此次代码修改与离线测试均未触发真实上传。
+
+## 2026-10-01 运行目录归并
+
+当前目录规范为 `runtime/data/inbox/`（每月原始输入和 project.json）、`runtime/workspaces/`（生成结果）、`runtime/http_sessions/`（登录会话）、`runtime/outputs/`（报告与构建输出）；`runtime/registry/`、`runtime/logs/` 等原有子目录保留。旧 `data/`、`workspaces/`、`http_sessions/`、`outputs/` 由 `scripts/maintenance/consolidate_runtime.py` 迁移。脚本迁移前备份需要改写的文本文件，并修正已生成 receipt 中的绝对路径及账套注册表中的会话路径。历史日志里的旧路径仍代表当时运行位置，不作为当前路径使用。

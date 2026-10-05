@@ -6,8 +6,8 @@ import sys
 
 import pytest
 
-from kdzwy_receipt_uploader import command_dispatch
-from kdzwy_receipt_uploader.project_runtime import project_root, using_project, process_environment
+from KingdeeReceiptUploader import command_dispatch
+from KingdeeReceiptUploader.project_runtime import project_root, using_project, process_environment
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,7 +32,7 @@ def test_worker_receives_bound_workspace_outside_checkout(tmp_path):
     (workspace / 'config').mkdir(parents=True)
     with using_project(workspace):
         result = subprocess.run(
-            [sys.executable, '-m', 'kdzwy_receipt_uploader.commands.pipeline_status'],
+            [sys.executable, '-m', 'KingdeeReceiptUploader.commands.pipeline_status'],
             cwd=tmp_path, env=process_environment(), capture_output=True, text=True, timeout=15,
         )
     assert result.returncode == 0, result.stderr
@@ -41,7 +41,7 @@ def test_worker_receives_bound_workspace_outside_checkout(tmp_path):
 
 
 def test_direct_command_dispatch_does_not_spawn_process(monkeypatch, tmp_path):
-    from kdzwy_receipt_uploader.commands import pipeline_status
+    from KingdeeReceiptUploader.commands import pipeline_status
     seen = []
     monkeypatch.setattr(pipeline_status, 'main', lambda argv: seen.append((argv, project_root())) or 0)
     monkeypatch.setattr(subprocess, 'run', lambda *args, **kwargs: pytest.fail('Unexpected subprocess'))
@@ -51,7 +51,7 @@ def test_direct_command_dispatch_does_not_spawn_process(monkeypatch, tmp_path):
 
 
 def test_package_does_not_depend_on_checkout_scripts():
-    package = ROOT / 'src/kdzwy_receipt_uploader'
+    package = ROOT / 'KingdeeReceiptUploader'
     assert not (ROOT / 'scripts/commands').exists()
     for path in package.rglob('*.py'):
         source = path.read_text(encoding='utf-8')

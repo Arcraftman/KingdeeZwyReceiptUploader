@@ -91,7 +91,7 @@ scripts/linux/start.sh login --accountbook-key company_23354453 --no-pause
 ```sh
 npm install --prefix runtime/interface_scan/parser --no-audit --no-fund acorn@8.18.0
 python3 scripts/maintenance/scan_read_interfaces.py \
-  --session http_sessions/accounts/account_1/companies/company_23354453.accountbook.cookies.json \
+  --session runtime/http_sessions/accounts/account_1/companies/company_23354453.accountbook.cookies.json \
   --output runtime/interface_scan/current \
   --acorn-module runtime/interface_scan/parser/node_modules/acorn \
   --page /home/index.html
@@ -101,7 +101,7 @@ python3 scripts/maintenance/scan_read_interfaces.py \
 
 ```sh
 python3 scripts/maintenance/probe_read_pages.py \
-  --session http_sessions/accounts/account_1/companies/company_23354453.accountbook.cookies.json \
+  --session runtime/http_sessions/accounts/account_1/companies/company_23354453.accountbook.cookies.json \
   --output runtime/interface_scan/verified
 ```
 

@@ -2,9 +2,9 @@ import json
 from pathlib import Path
 
 import pytest
-from kdzwy_receipt_uploader.bank_rules import resolve_employee_payable
-from kdzwy_receipt_uploader.bank_final_receipts import source_values, validate_bank_analysis_rules, BankFinalReceiptError
-from kdzwy_receipt_uploader.receipts_ocr import OcrArtifact, analyze_ocr_and_choose_template, compact_analysis_for_storage
+from KingdeeReceiptUploader.bank_rules import resolve_employee_payable
+from KingdeeReceiptUploader.bank_final_receipts import source_values, validate_bank_analysis_rules, BankFinalReceiptError
+from KingdeeReceiptUploader.receipts_ocr import OcrArtifact, analyze_ocr_and_choose_template, compact_analysis_for_storage
 
 
 @pytest.mark.parametrize('name,account', [(name, code) for name in ['马李','徐芳','朱晓福','钱玉叶','陈耀','王勇','郑绍贵','张先锋','刘利青'] for code in ['224199', '22410203', '2241020304']])
@@ -56,7 +56,7 @@ def test_nested_tree_requires_unique_exact_leaf():
 
 
 def test_removed_default_remark_exclusions():
-    from kdzwy_receipt_uploader.bank_rules import DEFAULT_REMARK_EXCEPTIONS, remark_exception_match
+    from KingdeeReceiptUploader.bank_rules import DEFAULT_REMARK_EXCEPTIONS, remark_exception_match
     assert DEFAULT_REMARK_EXCEPTIONS == ["跳过"]
     for remark in ["增值税缴税", "社保缴税", "公积金", "个税缴税"]:
         assert not remark_exception_match(remark, DEFAULT_REMARK_EXCEPTIONS)

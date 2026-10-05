@@ -9,9 +9,9 @@ from tempfile import TemporaryDirectory
 from openpyxl import Workbook
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / "src"))
+sys.path.insert(0, str(PROJECT))
 
-from kdzwy_receipt_uploader.purchase_map import (  # noqa: E402
+from KingdeeReceiptUploader.purchase_map import (  # noqa: E402
     build_purchase_map,
     build_purchase_map_from_pdfs,
     finalize_purchase_pdf_map,

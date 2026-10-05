@@ -2,8 +2,8 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from kdzwy_receipt_uploader.bank_receipt_verifier import verify_bank_pdf_links
-from kdzwy_receipt_uploader.application.bank_pipeline import run_bank_pipeline
+from KingdeeReceiptUploader.bank_receipt_verifier import verify_bank_pdf_links
+from KingdeeReceiptUploader.application.bank_pipeline import run_bank_pipeline
 
 
 def test_gate_blocks_empty_then_accepts_manual_link_without_rewriting(tmp_path):
@@ -57,7 +57,7 @@ def test_both_categories_participate_in_gate(tmp_path):
 
 
 def test_manual_business_keywords_are_fuzzy_and_not_exclusions():
-    from kdzwy_receipt_uploader.bank_rules import manual_bank_remark, remark_exception_match, DEFAULT_REMARK_EXCEPTIONS
+    from KingdeeReceiptUploader.bank_rules import manual_bank_remark, remark_exception_match, DEFAULT_REMARK_EXCEPTIONS
     for text, expected in [("扣款（增值税缴税）", "增值税缴税"), ("本月社保缴税扣款", "社保缴税"),
                            ("公积 金", "公积金"), ("扣款（个税缴税）", "个税缴税")]:
         assert manual_bank_remark(text) == expected

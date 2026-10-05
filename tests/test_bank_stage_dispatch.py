@@ -3,11 +3,11 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from kdzwy_receipt_uploader.application import bank_pipeline as pipeline
-from kdzwy_receipt_uploader.application import bank_preprocessing as preprocessing
-from kdzwy_receipt_uploader.application import bank_analysis as analysis
-from kdzwy_receipt_uploader.application import bank_preparation as preparation
-from kdzwy_receipt_uploader.company_registry import workflow_stage_plan
+from KingdeeReceiptUploader.application import bank_pipeline as pipeline
+from KingdeeReceiptUploader.application import bank_preprocessing as preprocessing
+from KingdeeReceiptUploader.application import bank_analysis as analysis
+from KingdeeReceiptUploader.application import bank_preparation as preparation
+from KingdeeReceiptUploader.company_registry import workflow_stage_plan
 
 
 def context(tmp_path, stage):

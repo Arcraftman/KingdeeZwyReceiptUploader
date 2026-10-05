@@ -33,7 +33,7 @@ def check(report: dict, policy: dict) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument('--report', type=Path, default=ROOT/'coverage.json')
+    parser.add_argument('--report', type=Path, default=ROOT/'runtime/outputs/quality/coverage.json')
     parser.add_argument('--policy', type=Path, default=ROOT/'config/quality/coverage.json')
     args = parser.parse_args()
     errors = check(json.loads(args.report.read_text(encoding='utf-8')),

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from kdzwy_receipt_uploader.responsibility_chain import (
+from KingdeeReceiptUploader.responsibility_chain import (
     SourceKind,
     parse_sources,
     run_selected_sources_safe,

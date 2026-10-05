@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from kdzwy_receipt_uploader.bank_final_receipts import (
+from KingdeeReceiptUploader.bank_final_receipts import (
     BankFinalReceiptError,
     generate_bank_final_receipts,
     source_values,
@@ -18,7 +18,7 @@ def verified_record(amount="12.30", **extra):
 
 
 def stamp_analysis(record, analysis):
-    from kdzwy_receipt_uploader.receipts_ocr import bank_amount_snapshot
+    from KingdeeReceiptUploader.receipts_ocr import bank_amount_snapshot
     analysis["bankSourceAmounts"] = bank_amount_snapshot(source_values(record))
     analysis.setdefault("extractedFields", {}).update(verified_record(record["transactionAmount"]))
 

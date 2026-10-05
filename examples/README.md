@@ -10,11 +10,11 @@ examples/receipt_filled_demo.json
 
 映射文件位于隔离工作区：
 
-workspaces/account_1/company_17867515/2026-08/generated/maps/purchase/xlsx_pdf_map.json
+runtime/workspaces/account_1/company_17867515/2026-08/generated/maps/purchase/xlsx_pdf_map.json
 
 当前 map 对应 PDF：
 
-data/inbox/company_17867515_上海微誉信息技术有限公司/2026-08/input/purchase/dzfp_26112000002695439356_北京鸿昌盛泰商贸有限公司_20260818175636.pdf
+runtime/data/inbox/company_17867515_上海微誉信息技术有限公司/2026-08/input/purchase/dzfp_26112000002695439356_北京鸿昌盛泰商贸有限公司_20260818175636.pdf
 
 填充步骤：
 

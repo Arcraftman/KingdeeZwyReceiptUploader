@@ -4,10 +4,10 @@ import sys
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / "src"))
+sys.path.insert(0, str(PROJECT))
 
-from kdzwy_receipt_uploader.template_catalog import TemplateCatalog
-from kdzwy_receipt_uploader.voucher_templates import TemplateContext
+from KingdeeReceiptUploader.template_catalog import TemplateCatalog
+from KingdeeReceiptUploader.voucher_templates import TemplateContext
 
 
 def main() -> None:

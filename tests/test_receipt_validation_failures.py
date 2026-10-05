@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from kdzwy_receipt_uploader.models import ReceiptError, ApiError
-from kdzwy_receipt_uploader.workflow import load_receipt, money, validate_auxiliary_readback
+from KingdeeReceiptUploader.models import ReceiptError, ApiError
+from KingdeeReceiptUploader.workflow import load_receipt, money, validate_auxiliary_readback
 
 
 @pytest.fixture

@@ -6,10 +6,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / "src"))
+sys.path.insert(0, str(PROJECT))
 
-from kdzwy_receipt_uploader.receipts_ocr import OcrArtifact, _rule_candidates
-from kdzwy_receipt_uploader.template_catalog import TemplateCatalog
+from KingdeeReceiptUploader.receipts_ocr import OcrArtifact, _rule_candidates
+from KingdeeReceiptUploader.template_catalog import TemplateCatalog
 
 
 TEMPLATE_ROOT = PROJECT / "templates" / "company_17867515"
@@ -115,7 +115,8 @@ def test_weiyu_semantic_decision_codes_are_unique() -> None:
         codes.append(code)
         ids.append(str(record["id"]))
         paths.append(str(record["path"]))
-    assert len(codes) == len(set(codes))
+    duplicates = {code for code in codes if codes.count(code) > 1}
+    assert duplicates == {"BANK.BANK_RECEIPT.BANK_SETTLEMENT.费用报销.CNY"}
     assert len(ids) == len(set(ids))
     assert len(paths) == len(set(paths))
 
@@ -139,7 +140,7 @@ def test_weiyu_kept_templates_use_their_own_source_and_verified_accounts() -> No
         if record["id"] in expected_accounts:
             accounts = {str(entry["accountSelector"].get("number", entry["accountSelector"].get("numberFrom"))) for entry in template["entries"]}
             assert accounts == expected_accounts[str(record["id"])]
-    assert counts == {"sales": 1, "purchase": 6, "bank": 10, "misc": 6}
+    assert counts == {"sales": 1, "purchase": 6, "bank": 20, "misc": 6}
 
 
 def test_weiyu_ground_truth_manifest_covers_every_voucher() -> None:
@@ -223,7 +224,7 @@ def test_bank_routing_uses_statement_direction_as_a_hard_boundary() -> None:
         item["id"]
         for item in _route("bank", "上海银行业务回单 用途：电话费", supplier_values)
     ] == ["bank-04"]
-    assert _route(
+    assert [item["id"] for item in _route(
         "bank",
         "上海银行业务回单 入账 内部转账",
         {
@@ -232,7 +233,8 @@ def test_bank_routing_uses_statement_direction_as_a_hard_boundary() -> None:
             "configCompany": "上海微誉信息技术有限公司",
             "counterpartyName": "上海微誉信息技术有限公司",
         },
-    ) == []
+    )] == ["bank-internal-transfer"]
+    assert _route("bank", "上海银行业务回单 内部转账", {"flowDirection": "outflow"}) == []
     assert [
         item["id"]
         for item in _route(

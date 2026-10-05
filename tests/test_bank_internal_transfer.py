@@ -1,9 +1,9 @@
 import json
 from pathlib import Path
 import pytest
-from kdzwy_receipt_uploader.bank_rules import is_supplier_refund
-from kdzwy_receipt_uploader.bank_final_receipts import source_values, validate_bank_analysis_rules, BankFinalReceiptError
-from kdzwy_receipt_uploader.receipts_ocr import OcrArtifact, analyze_ocr_and_choose_template, compact_analysis_for_storage, OcrPipelineError
+from KingdeeReceiptUploader.bank_rules import is_supplier_refund
+from KingdeeReceiptUploader.bank_final_receipts import source_values, validate_bank_analysis_rules, BankFinalReceiptError
+from KingdeeReceiptUploader.receipts_ocr import OcrArtifact, analyze_ocr_and_choose_template, compact_analysis_for_storage, OcrPipelineError
 
 
 @pytest.mark.parametrize('bank', ['100201', '100209'])
@@ -56,5 +56,5 @@ def test_internal_transfer_dynamic_accounts(tmp_path, bank):
     ('内部转账100204 内部转账100209', ''),
 ])
 def test_transfer_remark_contains_dynamic_account(remark, expected):
-    from kdzwy_receipt_uploader.bank_rules import internal_transfer_account
+    from KingdeeReceiptUploader.bank_rules import internal_transfer_account
     assert internal_transfer_account({'remark': remark}) == expected

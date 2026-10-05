@@ -4,9 +4,9 @@ from pathlib import Path
 import openpyxl
 import pytest
 
-from kdzwy_receipt_uploader.bank_statement_matcher import employee_payment_kind, collect_person_name_exclusions, match_bank_statements
-from kdzwy_receipt_uploader.bank_final_receipts import source_values, validate_bank_analysis_rules, BankFinalReceiptError, generate_bank_final_receipts
-from kdzwy_receipt_uploader.receipts_ocr import OcrArtifact, analyze_ocr_and_choose_template, compact_analysis_for_storage
+from KingdeeReceiptUploader.bank_statement_matcher import employee_payment_kind, collect_person_name_exclusions, match_bank_statements
+from KingdeeReceiptUploader.bank_final_receipts import source_values, validate_bank_analysis_rules, BankFinalReceiptError, generate_bank_final_receipts
+from KingdeeReceiptUploader.receipts_ocr import OcrArtifact, analyze_ocr_and_choose_template, compact_analysis_for_storage
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -74,7 +74,7 @@ def test_employee_rows_reach_matching_without_person_exclusion(tmp_path):
 
 
 def test_employee_not_preloaded_as_supplier():
-    from kdzwy_receipt_uploader.preload_items import preload_bank_counterparties
+    from KingdeeReceiptUploader.preload_items import preload_bank_counterparties
     from test_bank_preload_items import FakeApi
     api = FakeApi()
     result = preload_bank_counterparties(api, {'employee': {'counterpartyName':'张三','remark':'费用报销',

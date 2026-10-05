@@ -7,13 +7,13 @@ import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-SRC = PROJECT_ROOT / "src"
+SRC = PROJECT_ROOT / "KingdeeReceiptUploader"
 if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-from kdzwy_receipt_uploader.matching import match_company_directory, match_month_directory  # noqa: E402
-from kdzwy_receipt_uploader.company_registry import load_accountbooks, workspace_relative_path  # noqa: E402
-from kdzwy_receipt_uploader.month_config import MonthConfig, MonthConfigError  # noqa: E402
+from KingdeeReceiptUploader.matching import match_company_directory, match_month_directory  # noqa: E402
+from KingdeeReceiptUploader.company_registry import load_accountbooks, workspace_relative_path  # noqa: E402
+from KingdeeReceiptUploader.month_config import MonthConfig, MonthConfigError  # noqa: E402
 
 
 def main() -> int:
@@ -63,7 +63,7 @@ def main() -> int:
         output_dir = args.output_dir or default_output
         output_dir = output_dir if output_dir.is_absolute() else project_root / output_dir
         output_dir = output_dir.resolve()
-        workspaces_root = (project_root / "workspaces").resolve()
+        workspaces_root = (project_root / "runtime" / "workspaces").resolve()
         try:
             output_dir.relative_to(workspaces_root)
         except ValueError:
@@ -87,7 +87,7 @@ def main() -> int:
     company_dir = company_dir.resolve()
     output_dir = output_dir.resolve()
     try:
-        output_dir.relative_to((project_root / "workspaces").resolve())
+        output_dir.relative_to((project_root / "runtime" / "workspaces").resolve())
     except ValueError:
         print(f"映射输出目录必须位于 workspaces：{output_dir}")
         return 2

@@ -508,7 +508,7 @@ wheels = [
 ]
 
 [[package]]
-name = "kdzwy-receipt-uploader"
+name = "kingdee-receipt-uploader"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

@@ -10,14 +10,14 @@ from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "src"
-COMMANDS = ROOT / "src" / "kdzwy_receipt_uploader" / "commands"
-for candidate in (ROOT, SRC, COMMANDS):
+SRC = ROOT / "KingdeeReceiptUploader"
+COMMANDS = SRC / "commands"
+for candidate in (ROOT,):
     if str(candidate) not in sys.path:
         sys.path.insert(0, str(candidate))
 
-from kdzwy_receipt_uploader.commands import initialize_company_month as month_initializer  # noqa: E402
-from kdzwy_receipt_uploader.commands.initialize_company_month import (  # noqa: E402
+from KingdeeReceiptUploader.commands import initialize_company_month as month_initializer  # noqa: E402
+from KingdeeReceiptUploader.commands.initialize_company_month import (  # noqa: E402
     BUILT_IN_SOURCES,
     choose_template,
     load_default_bank_exceptions,
@@ -28,7 +28,7 @@ from kdzwy_receipt_uploader.commands.initialize_company_month import (  # noqa: 
     parse_args,
     resolve_target_accountbook_selector,
 )
-from kdzwy_receipt_uploader.company_registry import CompanyRegistryError  # noqa: E402
+from KingdeeReceiptUploader.company_registry import CompanyRegistryError  # noqa: E402
 
 
 class InitializeCompanyMonthLegacyTests(unittest.TestCase):
@@ -49,7 +49,7 @@ class InitializeCompanyMonthLegacyTests(unittest.TestCase):
         self.assertEqual(record["key"], "company_17867515")
         self.assertEqual(
             record["data_root"],
-            "data/inbox/company_17867515_上海微誉信息技术有限公司",
+            "runtime/data/inbox/company_17867515_上海微誉信息技术有限公司",
         )
         self.assertEqual(len(updated["datasets"]), 1)
 
@@ -118,7 +118,7 @@ class InitializeCompanyMonthLegacyTests(unittest.TestCase):
                 self.assertEqual(raised.exception.code, 2)
 
     def test_target_selector_accepts_key_id_or_exact_name(self) -> None:
-        from kdzwy_receipt_uploader.company_registry import AccountbookProfile
+        from KingdeeReceiptUploader.company_registry import AccountbookProfile
 
         target = AccountbookProfile("target", "目标公司", "session.json", company_id="2")
         accountbooks = {"target": target}
@@ -171,7 +171,7 @@ class InitializeCompanyMonthLegacyTests(unittest.TestCase):
                             "name": company_name,
                             "company_id": "1",
                             "login_account": "account_1",
-                            "session_file": "http_sessions/test.json",
+                            "session_file": "runtime/http_sessions/test.json",
                             "enabled": True,
                             "pipeline_overrides": {},
                         },
@@ -180,7 +180,7 @@ class InitializeCompanyMonthLegacyTests(unittest.TestCase):
                             "name": "目标公司",
                             "company_id": "2",
                             "login_account": "account_1",
-                            "session_file": "http_sessions/target.json",
+                            "session_file": "runtime/http_sessions/target.json",
                             "enabled": True,
                             "pipeline_overrides": {},
                         }
@@ -196,7 +196,7 @@ class InitializeCompanyMonthLegacyTests(unittest.TestCase):
                             "company_id": "1",
                             "entity_name": company_name,
                             "enabled": True,
-                            "data_root": "data/inbox/company_1_测试公司",
+                            "data_root": "runtime/data/inbox/company_1_测试公司",
                             "pipeline_overrides": {},
                         }
                     ]
@@ -212,7 +212,7 @@ class InitializeCompanyMonthLegacyTests(unittest.TestCase):
             )
             write(project_root / "templates" / "weiyu" / "index.json", {"templates": []})
             september_project = (
-                project_root / "data" / "inbox" / "company_1_测试公司" / "2026-09" / "project.json"
+                project_root / "runtime" / "data" / "inbox" / "company_1_测试公司" / "2026-09" / "project.json"
             )
             write(
                 september_project,
@@ -269,7 +269,7 @@ class InitializeCompanyMonthLegacyTests(unittest.TestCase):
                 self.assertEqual(month_initializer.main(), 0)
 
             october_project = (
-                project_root / "data" / "inbox" / "company_1_测试公司" / "2026-10" / "project.json"
+                project_root / "runtime" / "data" / "inbox" / "company_1_测试公司" / "2026-10" / "project.json"
             )
             october = json.loads(october_project.read_text(encoding="utf-8"))
             self.assertEqual(october["target"]["company_name"], company_name)
@@ -288,7 +288,7 @@ class InitializeCompanyMonthLegacyTests(unittest.TestCase):
             ):
                 self.assertEqual(month_initializer.main(), 0)
             november = json.loads(
-                (project_root / "data" / "inbox" / "company_1_测试公司" / "2026-11" / "project.json").read_text(encoding="utf-8")
+                (project_root / "runtime" / "data" / "inbox" / "company_1_测试公司" / "2026-11" / "project.json").read_text(encoding="utf-8")
             )
             self.assertEqual(
                 november["target"],
@@ -300,7 +300,7 @@ class InitializeCompanyMonthLegacyTests(unittest.TestCase):
             )
 
             december_project = (
-                project_root / "data" / "inbox" / "company_1_测试公司" / "2026-12" / "project.json"
+                project_root / "runtime" / "data" / "inbox" / "company_1_测试公司" / "2026-12" / "project.json"
             )
             write(
                 december_project,
@@ -431,11 +431,11 @@ class InitializeCompanyMonthV8Tests(unittest.TestCase):
                 patch.object(sys, "argv", ["initialize_company_month.py", config_name, "2026-10", "company_1"]),
             ):
                 self.assertEqual(month_initializer.main(), 2)
-                self.assertFalse((root / 'data/inbox/company_1_测试公司/2026-10/project.json').exists())
+                self.assertFalse((root / 'runtime/data/inbox/company_1_测试公司/2026-10/project.json').exists())
                 self.assertEqual(month_initializer.main(['1', '2026-10', 'company_2']), 0)
-            project = json.loads((root / "data" / "inbox" / "company_1_测试公司" / "2026-10" / "project.json").read_text(encoding="utf-8"))
+            project = json.loads((root / "runtime" / "data" / "inbox" / "company_1_测试公司" / "2026-10" / "project.json").read_text(encoding="utf-8"))
             self.assertEqual(project["version"], 8)
-            options = root / "data/inbox/company_1_测试公司/2026-10/project.options.md"
+            options = root / "runtime/data/inbox/company_1_测试公司/2026-10/project.options.md"
             self.assertIn("sources.bank.remark_exception", options.read_text(encoding="utf-8"))
             self.assertEqual(project["defaults"]["ocr_workers"], 2)
             for settings in project["sources"].values():
@@ -469,7 +469,7 @@ class InitializeCompanyMonthV8Tests(unittest.TestCase):
             ):
                 self.assertEqual(month_initializer.main(), 0)
             cross_project_path = (
-                root / "data" / "inbox" / "company_1_测试公司" / "2026-11" / "project.json"
+                root / "runtime" / "data" / "inbox" / "company_1_测试公司" / "2026-11" / "project.json"
             )
             cross_project = json.loads(cross_project_path.read_text(encoding="utf-8"))
             self.assertEqual(cross_project["target"], {
@@ -479,5 +479,5 @@ class InitializeCompanyMonthV8Tests(unittest.TestCase):
                 cross_project["defaults"]["upload_to_dataset_enabled"]
             )
             self.assertFalse(
-                (root / "data" / "inbox" / "company_2" / "2026-11").exists()
+                (root / "runtime" / "data" / "inbox" / "company_2" / "2026-11").exists()
             )

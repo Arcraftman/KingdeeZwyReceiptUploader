@@ -4,9 +4,9 @@ import sys
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / "src"))
+sys.path.insert(0, str(PROJECT))
 
-from kdzwy_receipt_uploader.item_class import auxiliary_field, build_auxiliary_expectation, resolve_item_class_id
+from KingdeeReceiptUploader.item_class import auxiliary_field, build_auxiliary_expectation, resolve_item_class_id
 
 
 def main() -> None:

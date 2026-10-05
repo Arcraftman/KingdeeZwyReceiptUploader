@@ -5,7 +5,7 @@ from test_august_company_templates import AugustCompanyTemplatesTest, ROOT
 
 class HistoricalCompanyTemplatesTest(AugustCompanyTemplatesTest):
     fixtures = json.loads((ROOT / 'tests/fixtures/company_templates_2026_01_08.json').read_text())
-    companies = {'company_20139879': (19, 2084), 'company_21726397': (26, 832)}
+    companies = {'company_20139879': (20, 2084), 'company_21726397': (27, 832)}
     evidence_period = None
 
     def test_new_recurring_business_routes(self):

@@ -6,9 +6,9 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
-from kdzwy_receipt_uploader.api import KdzwyApi
-from kdzwy_receipt_uploader.config import AppConfig
-from kdzwy_receipt_uploader.models import ApiError, AttachmentFile
+from KingdeeReceiptUploader.api import KdzwyApi
+from KingdeeReceiptUploader.config import AppConfig
+from KingdeeReceiptUploader.models import ApiError, AttachmentFile
 
 
 @pytest.fixture
@@ -28,7 +28,7 @@ def response(monkeypatch, payload):
     manager.__enter__ = Mock(return_value=res)
     manager.__exit__ = Mock(return_value=False)
     call = Mock(return_value=manager)
-    monkeypatch.setattr('kdzwy_receipt_uploader.api.urlopen', call)
+    monkeypatch.setattr('KingdeeReceiptUploader.api.urlopen', call)
     return call
 
 
@@ -43,7 +43,7 @@ def test_save_rejects_bad_response_without_retry(api, monkeypatch, payload):
 @pytest.mark.parametrize('error', [URLError('offline'), HTTPError('https://example.test', 502, 'bad gateway', {}, io.BytesIO(b'failed')), TimeoutError('timeout')])
 def test_save_network_failure_is_never_retried(api, monkeypatch, error):
     call = Mock(side_effect=error)
-    monkeypatch.setattr('kdzwy_receipt_uploader.api.urlopen', call)
+    monkeypatch.setattr('KingdeeReceiptUploader.api.urlopen', call)
     with pytest.raises((ApiError, TimeoutError)):
         api.save_voucher_v1({'vch': {'id': '0'}})
     call.assert_called_once()
@@ -105,6 +105,17 @@ def test_upload_and_bind_http_contract(api, monkeypatch, tmp_path):
     assert json.loads(call.call_args.args[0].data) == {'ids': ['f1'], 'vchIds': ['v1'], 'vchId': 'v1', 'optType': '1', 'notIncrement': True}
     api.get_voucher_v1('v1')
     assert call.call_args.args[0].full_url.endswith('/voucher/v1')
+
+
+def test_voucher_attachment_list_contract(api, monkeypatch):
+    call = response(monkeypatch, {'errcode': 0, 'data': {'rows': [
+        {'voucherId': 'v1', 'fileId': 'f1', 'url': 'signed-url'}]}})
+    rows = api.get_voucher_attachment_rows_v1('v1')
+    assert rows[0]['fileId'] == 'f1'
+    assert call.call_args.args[0].full_url.endswith('/att/v1/file/url-list/v1')
+    response(monkeypatch, {'errcode': 0, 'data': {'rows': 'invalid'}})
+    with pytest.raises(ApiError, match='附件列表结构无效'):
+        api.get_voucher_attachment_rows_v1('v1')
 
 
 @pytest.mark.parametrize('payload', [None, {}, {'target_url': 'http://example.test', 'cookies': []}, {'target_url': 'https://example.test', 'cookies': []}])

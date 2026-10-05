@@ -30,9 +30,9 @@ jobs:
         with:
           name: quality-${{ matrix.os }}-py${{ matrix.python-version }}
           path: |
-            coverage.json
-            outputs/quality/coverage
-            outputs/quality/dist
+            runtime/outputs/quality/coverage.json
+            runtime/outputs/quality/coverage
+            runtime/outputs/quality/dist
   ocr-runtime:
     runs-on: ${{ matrix.os }}
     strategy:

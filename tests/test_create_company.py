@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from kdzwy_receipt_uploader.commands import create_company
+from KingdeeReceiptUploader.commands import create_company
 
 
 def write_json(path: Path, value: object) -> None:

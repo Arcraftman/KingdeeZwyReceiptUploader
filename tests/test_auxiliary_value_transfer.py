@@ -7,10 +7,10 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / "src"))
+sys.path.insert(0, str(PROJECT))
 
-from kdzwy_receipt_uploader.models import Receipt
-from kdzwy_receipt_uploader.workflow import ApiError, build_voucher, validate_auxiliary_readback
+from KingdeeReceiptUploader.models import Receipt
+from KingdeeReceiptUploader.workflow import ApiError, build_voucher, validate_auxiliary_readback
 
 
 def make_receipt(item_class: str, prefix: str, item_id: str, name: str) -> Receipt:

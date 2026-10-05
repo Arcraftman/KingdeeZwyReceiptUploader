@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from kdzwy_receipt_uploader.preload_items import preload_bank_counterparties
+from KingdeeReceiptUploader.preload_items import preload_bank_counterparties
 
 
 class FakeApi:

@@ -6,9 +6,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / "src"))
+sys.path.insert(0, str(PROJECT))
 
-from kdzwy_receipt_uploader.preupload_review import PreuploadReviewError, build_preupload_report, require_review_confirmation
+from KingdeeReceiptUploader.preupload_review import PreuploadReviewError, build_preupload_report, require_review_confirmation
 
 
 def main() -> None:

@@ -10,9 +10,20 @@ from unittest.mock import Mock
 
 import pytest
 
-from kdzwy_receipt_uploader import command_dispatch as dispatch
+from KingdeeReceiptUploader import command_dispatch as dispatch
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_python_module_entrypoint_uses_shared_dispatcher():
+    result = subprocess.run(
+        [sys.executable, '-m', 'KingdeeReceiptUploader', '--help'],
+        cwd=ROOT,
+        env={**os.environ, 'PYTHONPATH': str(ROOT)},
+        capture_output=True, text=True, encoding='utf-8', timeout=15,
+    )
+    assert result.returncode == 0, result.stderr
+    assert 'kingdee-receipts' in result.stdout
 
 
 @pytest.mark.parametrize('args', [
@@ -56,7 +67,7 @@ def test_command_dispatch_preserves_arguments(monkeypatch, args, expected):
 
 
 def test_existing_receipt_option_calls_remain_supported(monkeypatch):
-    from kdzwy_receipt_uploader import cli
+    from KingdeeReceiptUploader import cli
     handler = Mock(return_value=7)
     monkeypatch.setattr(cli, 'main', handler)
     assert dispatch.main(['--input-dir', 'test receipts']) == 7
@@ -81,7 +92,7 @@ def test_native_launcher_preserves_arguments_and_exit_status(entry, tmp_path):
         destination = checkout / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / name, destination)
-    package = checkout / 'src/kdzwy_receipt_uploader'
+    package = checkout / 'KingdeeReceiptUploader'
     package.mkdir(parents=True)
     (package / '__init__.py').write_text('')
     (package / 'command_dispatch.py').write_text(
@@ -106,10 +117,10 @@ def test_native_launcher_preserves_arguments_and_exit_status(entry, tmp_path):
 
 
 def test_login_lock_is_released_before_console(monkeypatch, tmp_path):
-    spec = importlib.util.spec_from_file_location('login_lock_test', ROOT / 'src/kdzwy_receipt_uploader/commands/login_companies.py')
+    spec = importlib.util.spec_from_file_location('login_lock_test', ROOT / 'KingdeeReceiptUploader/commands/login_companies.py')
     login = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(login)
-    from kdzwy_receipt_uploader.upload_journal import exclusive_lock, UploadInProgress
+    from KingdeeReceiptUploader.upload_journal import exclusive_lock, UploadInProgress
     monkeypatch.setattr(login, 'project_root', lambda: tmp_path)
     monkeypatch.setattr(sys, 'argv', ['login_companies.py'])
     path = tmp_path / 'runtime/locks/company_login.lock'

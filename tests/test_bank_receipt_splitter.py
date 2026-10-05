@@ -5,9 +5,9 @@ from pathlib import Path
 import pymupdf
 import pytest
 
-from kdzwy_receipt_uploader import bank_receipt_splitter
-from kdzwy_receipt_uploader.bank_receipt_splitter import BankReceiptSplitError
-from kdzwy_receipt_uploader.company_registry import (
+from KingdeeReceiptUploader import bank_receipt_splitter
+from KingdeeReceiptUploader.bank_receipt_splitter import BankReceiptSplitError
+from KingdeeReceiptUploader.company_registry import (
     CompanyRegistryError,
     validate_bank_configs,
     validate_bank_statement_columns,

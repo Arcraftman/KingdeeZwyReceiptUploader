@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from src.kdzwy_receipt_uploader.map_lookup import InvoicePdfMap
+from KingdeeReceiptUploader.map_lookup import InvoicePdfMap
 
 
 def test_map_lookup_empty_and_absolute(tmp_path: Path) -> None:

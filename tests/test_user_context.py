@@ -4,9 +4,9 @@ import sys
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / "src"))
+sys.path.insert(0, str(PROJECT))
 
-from kdzwy_receipt_uploader.user_context import parse_system_context  # noqa: E402
+from KingdeeReceiptUploader.user_context import parse_system_context  # noqa: E402
 
 
 def main() -> None:

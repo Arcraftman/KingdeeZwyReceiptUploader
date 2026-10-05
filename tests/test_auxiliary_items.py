@@ -4,10 +4,10 @@ import sys
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
-SRC = PROJECT / "src"
-sys.path.insert(0, str(SRC))
+SRC = PROJECT / "KingdeeReceiptUploader"
+sys.path.insert(0, str(PROJECT))
 
-from kdzwy_receipt_uploader.auxiliary_items import (  # noqa: E402
+from KingdeeReceiptUploader.auxiliary_items import (  # noqa: E402
     AUXILIARY_ITEM_CLASSES,
     auxiliary_items_endpoint,
     extract_auxiliary_items,

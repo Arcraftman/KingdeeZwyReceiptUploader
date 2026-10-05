@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from kdzwy_receipt_uploader.final_template_sample import (
+from KingdeeReceiptUploader.final_template_sample import (
     build_final_template_context,
     load_final_template_sample,
     validate_filled_entries,

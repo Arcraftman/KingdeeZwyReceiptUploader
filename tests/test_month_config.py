@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from kdzwy_receipt_uploader.month_config import MonthConfig, MonthConfigError
+from KingdeeReceiptUploader.month_config import MonthConfig, MonthConfigError
 
 
 def test_month_input_uses_project_mapping() -> None:

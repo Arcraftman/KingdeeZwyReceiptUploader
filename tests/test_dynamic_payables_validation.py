@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from kdzwy_receipt_uploader.ocr.models import OcrArtifact, OcrPipelineError
-from kdzwy_receipt_uploader.ocr.rendering import enforce_dynamic_supplier_payables_exception
+from KingdeeReceiptUploader.ocr.models import OcrArtifact, OcrPipelineError
+from KingdeeReceiptUploader.ocr.rendering import enforce_dynamic_supplier_payables_exception
 
 
 @pytest.fixture

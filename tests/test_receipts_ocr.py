@@ -12,9 +12,9 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / "src"))
+sys.path.insert(0, str(PROJECT))
 
-from kdzwy_receipt_uploader.receipts_ocr import (
+from KingdeeReceiptUploader.receipts_ocr import (
     OcrArtifact,
     OcrPipelineError,
     OpenAICompatibleTemplateSelector,
@@ -40,13 +40,13 @@ class FakeSelector(OpenAICompatibleTemplateSelector):
 def main() -> None:
     with TemporaryDirectory() as directory:
         root = Path(directory)
-        month = root / "data" / "inbox" / "company_17867515_上海微誉信息技术有限公司" / "2026-08"
+        month = root / "runtime" / "data" / "inbox" / "company_17867515_上海微誉信息技术有限公司" / "2026-08"
         input_root = month / "input"
         source = input_root / "purchase"
         source.mkdir(parents=True)
         pdf = source / "dzfp_123456_采购发票.pdf"
         pdf.write_bytes(b"%PDF")
-        output = root / "workspaces" / "account_1" / "company_17867515" / "2026-08" / "generated" / "ocr" / "purchase"
+        output = root / "runtime" / "workspaces" / "account_1" / "company_17867515" / "2026-08" / "generated" / "ocr" / "purchase"
         report = run_ocr_stage(input_root, output, ["purchase"], lambda path: ("采购\n价税合计 113.00", "fake-ocr"), company="测试公司")
         assert report["summary"]["pdfCount"] == 1
         artifact = next(output.glob("123456/ocr.json"))
@@ -68,7 +68,7 @@ def main() -> None:
         prompts = templates / "prompts"
         prompts.mkdir()
         (prompts / "purchase.md").write_text("只允许选择 purchase 模板。", encoding="utf-8")
-        from kdzwy_receipt_uploader.receipts_ocr import run_pdf_ocr
+        from KingdeeReceiptUploader.receipts_ocr import run_pdf_ocr
         selected = analyze_ocr_and_choose_template(run_pdf_ocr(pdf, output, lambda p: ("采购", "fake"), source_month_directory=input_root, company="demo"), templates, FakeSelector())
         assert selected["status"] == "success"
         assert selected["allowedTemplateBlocks"] == ["采购", "费用"]
@@ -353,7 +353,7 @@ def test_bank_unique_rule_calls_llm_and_uses_bank_validation() -> None:
 
 
 def test_jd_has_no_ordinary_template() -> None:
-    from kdzwy_receipt_uploader.template_catalog import TemplateCatalog
+    from KingdeeReceiptUploader.template_catalog import TemplateCatalog
     catalog = TemplateCatalog.load(PROJECT / "templates" / "company_17867515")
     assert not any(r["id"] == "bank-jd-dynamic-ap-cny" for r in catalog.records)
 
@@ -385,7 +385,7 @@ def test_analysis_memory_parallel_writes_are_merged_atomically(tmp_path: Path) -
 def test_analysis_memory_write_failure_does_not_block_analysis(tmp_path: Path) -> None:
     memory = {"version": 1, "processed": [], "verifiedDecisions": []}
     with patch.object(Path, "replace", side_effect=PermissionError("locked")), patch(
-        "kdzwy_receipt_uploader.receipts_ocr.time.sleep"
+        "KingdeeReceiptUploader.receipts_ocr.time.sleep"
     ):
         _save_analysis_memory(
             tmp_path / "analysis_memory.json",

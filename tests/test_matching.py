@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.kdzwy_receipt_uploader.matching import match_directory, normalize_invoice_number, pdf_invoice_number
+from KingdeeReceiptUploader.matching import match_directory, normalize_invoice_number, pdf_invoice_number
 
 
 def test_normalize_text_number() -> None:

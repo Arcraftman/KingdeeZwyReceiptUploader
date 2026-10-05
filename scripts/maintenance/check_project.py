@@ -9,14 +9,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def main() -> int:
+    (ROOT / 'runtime/outputs/quality').mkdir(parents=True, exist_ok=True)
     commands = [
-        ['-m', 'ruff', 'check', 'src', 'scripts'],
+        ['-m', 'ruff', 'check', 'KingdeeReceiptUploader', 'scripts'],
         ['-m', 'mypy'],
         ['-m', 'coverage', 'run', '-m', 'pytest', '-q'],
         ['-m', 'coverage', 'json'],
-        ['-m', 'coverage', 'html', '--directory', 'outputs/quality/coverage'],
+        ['-m', 'coverage', 'html', '--directory', 'runtime/outputs/quality/coverage'],
         ['scripts/maintenance/check_coverage.py'],
-        ['-m', 'build', '--no-isolation', '--outdir', 'outputs/quality/dist'],
+        ['-m', 'build', '--no-isolation', '--outdir', 'runtime/outputs/quality/dist'],
     ]
     for arguments in commands:
         print('Running: python ' + ' '.join(arguments), flush=True)

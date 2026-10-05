@@ -2,84 +2,84 @@
   "version": 1,
   "gates": [
     {
-      "file": "src/kdzwy_receipt_uploader/workflow.py",
+      "file": "KingdeeReceiptUploader/workflow.py",
       "line": 90,
       "branch": 85
     },
     {
-      "file": "src/kdzwy_receipt_uploader/upload_journal.py",
+      "file": "KingdeeReceiptUploader/upload_journal.py",
       "line": 90,
       "branch": 85
     },
     {
-      "file": "src/kdzwy_receipt_uploader/integrations/read_client.py",
+      "file": "KingdeeReceiptUploader/integrations/read_client.py",
       "line": 95,
       "branch": 90
     },
     {
-      "file": "src/kdzwy_receipt_uploader/bank_rules.py",
+      "file": "KingdeeReceiptUploader/bank_rules.py",
       "line": 90,
       "branch": 85
     },
     {
-      "file": "src/kdzwy_receipt_uploader/ocr/rules.py",
+      "file": "KingdeeReceiptUploader/ocr/rules.py",
       "line": 85,
       "branch": 80
     },
     {
-      "file": "src/kdzwy_receipt_uploader/ocr/rendering.py",
+      "file": "KingdeeReceiptUploader/ocr/rendering.py",
       "line": 80,
       "branch": 70
     },
     {
-      "file": "src/kdzwy_receipt_uploader/bank_final_receipts.py",
+      "file": "KingdeeReceiptUploader/bank_final_receipts.py",
       "line": 75,
       "branch": 60
     },
     {
-      "file": "src/kdzwy_receipt_uploader/api.py",
+      "file": "KingdeeReceiptUploader/api.py",
       "function": "KdzwyApi.__init__",
       "line": 100,
       "branch": 100
     },
     {
-      "file": "src/kdzwy_receipt_uploader/api.py",
+      "file": "KingdeeReceiptUploader/api.py",
       "function": "KdzwyApi._load_session",
       "line": 85,
       "branch": 80
     },
     {
-      "file": "src/kdzwy_receipt_uploader/api.py",
+      "file": "KingdeeReceiptUploader/api.py",
       "function": "KdzwyApi._request",
       "line": 95,
       "branch": 75
     },
     {
-      "file": "src/kdzwy_receipt_uploader/api.py",
+      "file": "KingdeeReceiptUploader/api.py",
       "function": "KdzwyApi.data",
       "line": 100,
       "branch": 100
     },
     {
-      "file": "src/kdzwy_receipt_uploader/api.py",
+      "file": "KingdeeReceiptUploader/api.py",
       "function": "KdzwyApi.get_dynamic_system_params",
       "line": 90,
       "branch": 80
     },
     {
-      "file": "src/kdzwy_receipt_uploader/api.py",
+      "file": "KingdeeReceiptUploader/api.py",
       "function": "KdzwyApi.save_voucher_v1",
       "line": 100,
       "branch": 100
     },
     {
-      "file": "src/kdzwy_receipt_uploader/api.py",
+      "file": "KingdeeReceiptUploader/api.py",
       "function": "KdzwyApi.upload_invoice_pdf_v1",
       "line": 100,
       "branch": 100
     },
     {
-      "file": "src/kdzwy_receipt_uploader/api.py",
+      "file": "KingdeeReceiptUploader/api.py",
       "function": "KdzwyApi.bind_voucher_files_v1",
       "line": 100,
       "branch": 100

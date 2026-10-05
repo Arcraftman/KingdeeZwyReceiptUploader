@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kdzwy_receipt_uploader.company_registry import (
+from KingdeeReceiptUploader.company_registry import (
     AccountbookProfile,
     CompanyJob,
     CompanyProfile,
@@ -38,22 +38,22 @@ class LegacyRegistryTests(unittest.TestCase):
     def test_workspace_path_avoids_duplicate_same_entity_layer(self) -> None:
         self.assertEqual(
             workspace_relative_path("account_1", "company_17867515", "company_17867515", "2026-08").as_posix(),
-            "workspaces/account_1/company_17867515/2026-08",
+            "runtime/workspaces/account_1/company_17867515/2026-08",
         )
         self.assertEqual(
             workspace_relative_path("account_1", "target", "source", "2026-08").as_posix(),
-            "workspaces/account_1/target/from_source/2026-08",
+            "runtime/workspaces/account_1/target/from_source/2026-08",
         )
 
     def test_dataset_identity_and_accountbook_identity_are_separate(self) -> None:
         defaults = {
             "paths": {
-                "month_dir": "data/inbox/{company}/{month}",
+                "month_dir": "runtime/data/inbox/{company}/{month}",
                 "map_file": "{workspace_root}/generated/maps/{source}/map.json",
             }
         }
-        accountbook = AccountbookProfile("target", "目标账套", "http_sessions/target.json")
-        dataset = DatasetProfile("source", "资料法定主体", "data/inbox/source", pipeline_overrides={"only_mapped_invoices": True})
+        accountbook = AccountbookProfile("target", "目标账套", "runtime/http_sessions/target.json")
+        dataset = DatasetProfile("source", "资料法定主体", "runtime/data/inbox/source", pipeline_overrides={"only_mapped_invoices": True})
         job = CompanyJob("target", "source", "2026-08", "analysis-only", "sales", "test", True)
         settings = build_job_settings(defaults, accountbook, dataset, job)
         self.assertEqual(settings["accountbook_name"], "目标账套")
@@ -62,7 +62,7 @@ class LegacyRegistryTests(unittest.TestCase):
         self.assertTrue(settings["cross_entity"])
         self.assertEqual(
             settings["paths"]["map_file"],
-            "workspaces/default/target/from_source/2026-08/generated/maps/{source}/map.json",
+            "runtime/workspaces/default/target/from_source/2026-08/generated/maps/{source}/map.json",
         )
 
     def test_removed_workspace_template_is_rejected(self) -> None:
@@ -72,7 +72,7 @@ class LegacyRegistryTests(unittest.TestCase):
             }
         }
         accountbook = AccountbookProfile("target", "目标账套", "session.json")
-        dataset = DatasetProfile("source", "资料法定主体", "data/inbox/source")
+        dataset = DatasetProfile("source", "资料法定主体", "runtime/data/inbox/source")
         job = CompanyJob(
             "target", "source", "2026-08", upload_to_dataset_enabled=True
         )
@@ -82,7 +82,7 @@ class LegacyRegistryTests(unittest.TestCase):
     def test_removed_deepseek_stage_is_rejected(self) -> None:
         defaults = {"analysis_stage": "deepseek", "paths": {}}
         accountbook = AccountbookProfile("target", "目标账套", "session.json")
-        dataset = DatasetProfile("target", "目标账套", "data/inbox/target")
+        dataset = DatasetProfile("target", "目标账套", "runtime/data/inbox/target")
         job = CompanyJob("target", "target", "2026-08")
         with self.assertRaises(CompanyRegistryError):
             build_job_settings(defaults, accountbook, dataset, job)
@@ -265,7 +265,7 @@ if __name__ == "__main__":
 
 class RegistryV8Tests(unittest.TestCase):
     def _company(self) -> CompanyProfile:
-        return CompanyProfile("company_1", "1", "测试公司", "weiyu", "data/inbox/company_1_测试公司")
+        return CompanyProfile("company_1", "1", "测试公司", "weiyu", "runtime/data/inbox/company_1_测试公司")
 
     def _project(self) -> dict[str, object]:
         project = {
@@ -371,14 +371,14 @@ class RegistryV8Tests(unittest.TestCase):
                     "company_1", "测试公司", "session.json", company_id="1"
                 ),
                 DatasetProfile(
-                    "company_1", "测试公司", "data/inbox/company_1_测试公司"
+                    "company_1", "测试公司", "runtime/data/inbox/company_1_测试公司"
                 ),
                 next(job for job in jobs if job.source == "sales"),
             )
             self.assertFalse(same_company_settings["cross_entity"])
             self.assertEqual(
                 same_company_settings["workspace_root"],
-                "workspaces/default/company_1/2026-08",
+                "runtime/workspaces/default/company_1/2026-08",
             )
 
             payload["defaults"].pop("upload_to_dataset_enabled")
@@ -396,18 +396,18 @@ class RegistryV8Tests(unittest.TestCase):
                     "company_2", "目标公司", "session.json", company_id="2"
                 ),
                 DatasetProfile(
-                    "company_1", "测试公司", "data/inbox/company_1_测试公司"
+                    "company_1", "测试公司", "runtime/data/inbox/company_1_测试公司"
                 ),
                 sales_job,
             )
             self.assertTrue(settings["cross_entity"])
             self.assertEqual(
                 settings["paths"]["input_dir"],
-                "data/inbox/company_1_测试公司/{month}/input",
+                "runtime/data/inbox/company_1_测试公司/{month}/input",
             )
             self.assertEqual(
                 settings["workspace_root"],
-                "workspaces/default/company_2/from_company_1/2026-08",
+                "runtime/workspaces/default/company_2/from_company_1/2026-08",
             )
 
             payload = self._project()
@@ -533,7 +533,7 @@ class RegistryV8Tests(unittest.TestCase):
                 "company_1", "测试公司", "session.json", company_id="1"
             )
             dataset = DatasetProfile(
-                "company_1", "测试公司", "data/inbox/company_1_测试公司"
+                "company_1", "测试公司", "runtime/data/inbox/company_1_测试公司"
             )
             settings = build_job_settings(
                 {"analysis_validation": "strict"}, accountbook, dataset, bank_job
@@ -587,4 +587,4 @@ class RegistryV8Tests(unittest.TestCase):
                 "company_name": "测试公司", "template_company": "weiyu",
             }, ensure_ascii=False), encoding="utf-8")
             company = load_company_profile(path)
-            self.assertEqual(company.data_root, "data/inbox/company_1_测试公司")
+            self.assertEqual(company.data_root, "runtime/data/inbox/company_1_测试公司")

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from kdzwy_receipt_uploader.cli import select_random_receipts
-from kdzwy_receipt_uploader.models import Receipt
+from KingdeeReceiptUploader.cli import select_random_receipts
+from KingdeeReceiptUploader.models import Receipt
 
 
 def make(path: str, receipt_id: str):
@@ -25,7 +25,7 @@ def test_source_random_selection_is_reproducible(tmp_path: Path) -> None:
 
 def test_standard_receipt_path_uses_receipt_source(tmp_path: Path) -> None:
     receipt = Receipt("sales-receipt", {"entries": []}, source="sales")
-    path = tmp_path / "workspaces" / "account_1" / "company_17867515" / "2026-08" / "generated" / "receipts" / "sales" / "receipt_sales" / "receipt.json"
+    path = tmp_path / "runtime" / "workspaces" / "account_1" / "company_17867515" / "2026-08" / "generated" / "receipts" / "sales" / "receipt_sales" / "receipt.json"
     assert [r.receipt_id for _, r in select_random_receipts([(path, receipt)], "sales", 1, 1)] == ["sales-receipt"]
 
 

@@ -53,12 +53,12 @@ Use this skill when changing or explaining the project's bank receipt pipeline.
 
 ## Project references
 
-- Core splitter: `src/kdzwy_receipt_uploader/bank_receipt_splitter.py`
-- Statement matcher: `src/kdzwy_receipt_uploader/bank_statement_matcher.py`
-- Special-object filter: `src/kdzwy_receipt_uploader/bank_exception_filter.py`
-- Pipeline entry: `src/kdzwy_receipt_uploader/pipeline_runner.py`
+- Core splitter: `KingdeeReceiptUploader/bank_receipt_splitter.py`
+- Statement matcher: `KingdeeReceiptUploader/bank_statement_matcher.py`
+- Special-object filter: `KingdeeReceiptUploader/bank_exception_filter.py`
+- Pipeline entry: `KingdeeReceiptUploader/pipeline_runner.py`
 - Path defaults: `config/pipeline.defaults.json`
-- Unified month configuration: `data/inbox/<dataset>/<month>/project.json`
+- Unified month configuration: `runtime/data/inbox/<dataset>/<month>/project.json`
 - Durable decisions: `docs/PROJECT_MEMORY.md`
 
 - Do not restore generic remark-to-path configuration. User-authorized employee routing: use `counterparty_name_column` for the person name, then `remark_column`; outflow with 工资 directly selects 发放工资, outflow with 费用报销 directly selects 费用报销 without Qwen. Both keywords together are ambiguous. Reimbursement debits 560106 销售费用_差旅费 for the three configured company template sets, salary debits 221101, and the credit bank account always comes from that bank’s bank_account_number. Require live account resolution and normal amount/date/bank validations. Exclude employee payments from customer/supplier preloading. Persist and revalidate employeePaymentKind and employeePaymentEvidence. In the existing all/send pipeline these payments may be uploaded automatically; users adjust expense classification after upload. Explicit exceptions remain authoritative.

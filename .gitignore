@@ -146,3 +146,6 @@ excel/*.xlsx
 
 # Reversible local cleanup archive; never commit business backups.
 .cleanup-archive/
+
+
+.vscode

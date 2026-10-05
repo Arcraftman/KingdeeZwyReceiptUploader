@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from kdzwy_receipt_uploader.source_profile import normalize_source_key, source_from_folder_name, source_patterns
+from KingdeeReceiptUploader.source_profile import normalize_source_key, source_from_folder_name, source_patterns
 
 
 def test_only_canonical_source_keys_are_accepted() -> None:

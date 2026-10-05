@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from kdzwy_receipt_uploader.commands import prepare_company_workspace
+from KingdeeReceiptUploader.commands import prepare_company_workspace
 
 
 def write_json(path: Path, value: object) -> None:
@@ -17,7 +17,7 @@ def test_workspace_always_contains_all_builtin_sources(tmp_path: Path, monkeypat
     company_name = "测试公司"
     company_key = "company_123"
     config_name = f"company_{company_id}_{company_name}.json"
-    data_root = f"data/inbox/company_{company_id}_{company_name}"
+    data_root = f"runtime/data/inbox/company_{company_id}_{company_name}"
     company_config = tmp_path / "config" / "companies" / config_name
     write_json(
         tmp_path / "runtime" / "registry" / "accountbooks.json",
@@ -29,7 +29,7 @@ def test_workspace_always_contains_all_builtin_sources(tmp_path: Path, monkeypat
                     "name": company_name,
                     "company_id": company_id,
                     "login_account": "account_1",
-                    "session_file": "http_sessions/test.json",
+                    "session_file": "runtime/http_sessions/test.json",
                     "enabled": True,
                 },
                 {
@@ -37,7 +37,7 @@ def test_workspace_always_contains_all_builtin_sources(tmp_path: Path, monkeypat
                     "name": "目标账套公司",
                     "company_id": "456",
                     "login_account": "account_2",
-                    "session_file": "http_sessions/target.json",
+                    "session_file": "runtime/http_sessions/target.json",
                     "enabled": True,
                 }
             ],
@@ -109,7 +109,7 @@ def test_workspace_always_contains_all_builtin_sources(tmp_path: Path, monkeypat
     assert prepare_company_workspace.main() == 0
 
     month_root = tmp_path / data_root / "2026-09"
-    workspace_root = tmp_path / "workspaces" / "account_1" / company_key / "2026-09"
+    workspace_root = tmp_path / "runtime" / "workspaces" / "account_1" / company_key / "2026-09"
     for source in prepare_company_workspace.BUILT_IN_SOURCES:
         assert (month_root / "input" / source).is_dir()
         assert not (workspace_root / "generated" / "maps" / source).exists()
@@ -193,7 +193,7 @@ def test_workspace_always_contains_all_builtin_sources(tmp_path: Path, monkeypat
     ).exists()
     assert "workspace_directory" not in october
     assert (
-        tmp_path / "workspaces" / "account_2" / "company_456" / f"from_{company_key}" / "2026-10"
+        tmp_path / "runtime" / "workspaces" / "account_2" / "company_456" / f"from_{company_key}" / "2026-10"
     ).is_dir()
     unchanged_company = json.loads(company_config.read_text(encoding="utf-8"))
     assert not {"month", "defaults", "sources"} & set(unchanged_company)

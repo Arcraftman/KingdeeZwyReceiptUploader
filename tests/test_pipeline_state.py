@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from kdzwy_receipt_uploader.pipeline_state import PipelineStateStore
+from KingdeeReceiptUploader.pipeline_state import PipelineStateStore
 
 
 class PipelineStateTests(unittest.TestCase):

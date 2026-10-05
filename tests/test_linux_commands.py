@@ -17,8 +17,8 @@ def module(name, path):
     spec.loader.exec_module(mod)
     return mod
 
-from kdzwy_receipt_uploader import command_dispatch as commands
-login = module('portable_login', 'src/kdzwy_receipt_uploader/commands/login_companies.py')
+from KingdeeReceiptUploader import command_dispatch as commands
+login = module('portable_login', 'KingdeeReceiptUploader/commands/login_companies.py')
 scan = module('scan_interfaces', 'scripts/maintenance/scan_read_interfaces.py')
 
 class LinuxCommandTests(unittest.TestCase):
@@ -51,7 +51,7 @@ class LinuxCommandTests(unittest.TestCase):
                         run.assert_not_called()
 
     def test_failed_prepare_stops_pipeline(self):
-        with patch('kdzwy_receipt_uploader.commands.prepare_company_workspace.main', return_value=17):
+        with patch('KingdeeReceiptUploader.commands.prepare_company_workspace.main', return_value=17):
             with self.assertRaises(SystemExit) as error:
                 commands.run('prepare_company_workspace.py')
             self.assertEqual(error.exception.code,17)

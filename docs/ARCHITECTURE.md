@@ -9,6 +9,8 @@
 | `scripts/linux/`、`scripts/win/` | ASCII 平台启动器：解释器选择、参数透传 | 调用 `scripts/start.py` |
 | `command_dispatch.py`、包内 `commands/` | 共用子命令分派、英文菜单及参数适配；保留旧 receipt CLI | 调用 Python 业务包 |
 | `pipeline_runner.py` | 解析参数、加载配置、解析项目路径、分派来源 | 调用 `application/` |
+| `configuration/` | 账套与资料公司模型、银行配置校验、路径约束、月度任务设置和注册表加载 | 只依赖标准库及来源定义；不依赖命令或应用编排 |
+| `company_registry.py` | 保留旧导入路径的兼容层 | 重导出 `configuration/` 的公开接口 |
 | `application/context.py` | 明确传递项目根目录、账套、路径、配置、状态回调 | 不调用业务流程 |
 | `application/bank_pipeline.py` | 银行拆分、排除、OCR、匹配、分析、生成和提交编排 | 调用银行组件、OCR、API |
 | `application/invoice_pipeline.py` | 销售、进项和杂项的映射、分析、生成与提交编排 | 调用来源组件、OCR、API |
@@ -26,6 +28,8 @@
 | `api.py`、`workflow.py` 等现有组件 | 金蝶操作、凭证处理及其他已有领域服务 | 保留现有职责，按实际需求继续整理 |
 
 业务规则不能反向导入命令入口；OCR 组件不能依赖流程编排；生产代码不能依赖接口测试模块。`tests/test_architecture.py` 检查这些边界，以及旧 API 类型兼容、业务规则无 IO 依赖、各来源命令分派及路径和参数传递。
+
+源码目录和项目根目录现在都使用 `KingdeeReceiptUploader`。发行包名称为 `kingdee-receipt-uploader`，Python 包名为 `KingdeeReceiptUploader`，命令为 `kingdee-receipts`。包内代码直接导入 `configuration`；`company_registry.py` 仅保留同一包内的旧模块路径。
 
 ## 兼容约定
 
@@ -66,7 +70,7 @@ uv run --locked --extra dev python scripts/maintenance/check_project.py
 
 ## 2026-09-19 Unified launchers
 
-See [command reference](COMMANDS.md). The installed `kdzwy-receipts` command and source launchers share `command_dispatch.py`. Login uses the existing cross-platform kernel lock, released before entering the console. Business rules and configuration formats remain unchanged.
+See [command reference](COMMANDS.md). The installed `kingdee-receipts` command and source launchers share `command_dispatch.py`. Login uses the existing cross-platform kernel lock, released before entering the console. Business rules and configuration formats remain unchanged.
 
 ## Packaged runtime commands
 
