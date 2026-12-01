@@ -21,7 +21,7 @@ from KingdeeReceiptUploader.purchase_map import (  # noqa: E402
 def main() -> None:
     with TemporaryDirectory() as directory:
         root = Path(directory)
-        source = root / "用途确认信息.xlsx"
+        source = root / "usage_confirmation.xlsx"
         output = root / "maps" / "purchase_map.json"
         report = root / "maps" / "purchase_map.report.json"
         wb = Workbook()

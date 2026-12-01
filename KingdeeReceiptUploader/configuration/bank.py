@@ -128,9 +128,9 @@ def validate_bank_configs(value: object, label: str) -> dict[str, dict[str, Any]
                 f"{label}.{bank_key}.split.filename_index_length 必须是 6 到 50 的整数"
             )
         index_prefix = split["filename_index_prefix"]
-        if not isinstance(index_prefix, str) or not re.fullmatch(r"[A-Za-z]+", index_prefix):
+        if not isinstance(index_prefix, str) or not re.fullmatch(r"[A-Za-z0-9]+", index_prefix):
             raise CompanyRegistryError(
-                f"{label}.{bank_key}.split.filename_index_prefix 必须是大小写敏感的英文字母"
+                f"{label}.{bank_key}.split.filename_index_prefix 必须是大小写敏感的英文字母或数字"
             )
         if len(index_prefix) > index_length:
             raise CompanyRegistryError(

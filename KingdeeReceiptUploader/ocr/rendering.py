@@ -77,6 +77,9 @@ def enforce_template_explanation(
     if not isinstance(map_values, Mapping):
         map_values = {}
     source_key = source_from_folder_name(artifact.source_folder) or artifact.source_side
+    research_flag = map_values.get("researchIncome") if source_key == "sales" else None
+    if research_flag is not None and (template.get("businessType") == "研发收入") != research_flag:
+        raise OcrPipelineError("已选模板与研发收入表分类不一致，须重新分析，禁止复用旧分类")
     from ..bank.rules import internal_transfer_account
     transfer_account = internal_transfer_account(map_values) if source_key == "bank" and decision.get("selectionMode") == "internal_transfer_remark" else ""
     bank_account_number = ""
@@ -176,7 +179,7 @@ def enforce_template_explanation(
     )
     explanation_header = str(rendered.get("explanation_header") or "")
     explanation_body = str(rendered.get("explanation_body") or "").rstrip()
-    if bank_invoice_numbers and not transfer_account:
+    if bank_invoice_numbers and not transfer_account and template.get("businessType") != "银行结息":
         explanation_body = " ".join(bank_invoice_numbers)
     from ..bank.rules import personal_reimbursement_summary
     if source_key == "bank" and is_personal_reimbursement(map_values):
@@ -252,6 +255,13 @@ def enforce_template_explanation(
             raise OcrPipelineError(
                 f"模板金额不是有效数字：invoice={artifact.invoice_code}, source={amount_reference}, value={amount_value}"
             ) from exc
+        amount_sign = template_entry.get("amountSign", 1)
+        if amount_sign != 1:
+            if (source_key != "bank" or template.get("businessType") != "银行结息"
+                    or index != 2 or account_number != "560302"
+                    or template_entry.get("dc") != 1 or amount_sign != -1):
+                raise OcrPipelineError("红字金额只允许银行结息模板的560302借方分录")
+            amount = -abs(amount)
         entries.append({
             "dc": int(template_entry.get("dc")),
             "accountNumber": account_number,

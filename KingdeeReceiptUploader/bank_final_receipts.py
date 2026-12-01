@@ -235,7 +235,7 @@ def _entries_from_analysis(analysis: Mapping[str, Any], amount: Any) -> list[dic
 
 
 def validate_bank_analysis_rules(
-    record: Mapping[str, Any], analysis: Mapping[str, Any], account_catalog=None
+    record: Mapping[str, Any], analysis: Mapping[str, Any], account_catalog=None, *, template_root: Path | None = None
 ) -> None:
     normalized = source_values(record)
     from .bank_statement_matcher import employee_payment_kind
@@ -273,11 +273,25 @@ def validate_bank_analysis_rules(
                 or str(analysis.get("remark") or "").strip() != str(record.get("remark") or "").strip()):
             raise BankFinalReceiptError("手续费备注或方向已变化，请重新分析")
         entries = analysis.get("filledEntries", [])
+        fee_account = "220201"
+        if template_root is not None:
+            try:
+                template_file = (template_root / str(analysis.get("templatePath") or "")).resolve()
+                template_file.relative_to(template_root.resolve())
+                template = json.loads(template_file.read_text(encoding="utf-8-sig"))
+                template_entries = template["entries"]
+                fee_account = str(template_entries[0]["accountSelector"]["number"])
+                if (template.get("businessType") != "银行手续费" or len(template_entries) != 2
+                        or template_entries[0]["dc"] != 1 or template_entries[1]["dc"] != -1
+                        or not fee_account.isdigit()):
+                    raise ValueError("手续费模板分录结构无效")
+            except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
+                raise BankFinalReceiptError(f"无法核对当前公司手续费模板：{exc}") from exc
         if (not isinstance(entries, list) or len(entries) != 2
                 or any(not isinstance(e, Mapping) for e in entries)
                 or [(str(e.get("accountNumber")), e.get("dc")) for e in entries]
-                != [("220201", 1), (str(record.get("bankAccountNumber")), -1)]):
-            raise BankFinalReceiptError("手续费必须借记220201应付账款、贷记当前银行科目")
+                != [(fee_account, 1), (str(record.get("bankAccountNumber")), -1)]):
+            raise BankFinalReceiptError(f"手续费必须借记当前模板科目{fee_account}、贷记当前银行科目")
     if employee_kind or analysis.get("employeePaymentKind"):
         evidence = {key: record.get(key) for key in ("counterpartyName", "remark", "flowDirection")}
         if (analysis.get("employeePaymentKind") != employee_kind
@@ -380,7 +394,18 @@ def validate_bank_analysis_rules(
         for entry in entries
         if isinstance(entry, Mapping) and int(entry.get("dc") or 0) == -1
     )
-    expected_total = transaction_amount * (2 if personal_account else 1)
+    interest_template = str(analysis.get("templatePath") or "").endswith("银行_银行回单_银行结算_银行结息_人民币_template.json")
+    if interest_template:
+        expected_entries = [(required_number, 1, transaction_amount),
+                            ("560302", 1, -transaction_amount)]
+        actual_entries = [
+            (str(entry.get("accountNumber") or ""), int(entry.get("dc") or 0), Decimal(str(entry.get("amount") or 0)))
+            for entry in entries if isinstance(entry, Mapping)
+        ]
+        if (record.get("flowDirection") != "inflow" or len(entries) != 2
+                or actual_entries != expected_entries):
+            raise BankFinalReceiptError("银行结息必须借记当前银行科目正数、借记560302财务费用红字负数")
+    expected_total = Decimal("0") if interest_template else transaction_amount * (2 if personal_account else 1)
     if personal_account and any(Decimal(str(e.get("amount") or 0)) != transaction_amount for e in entries):
         raise BankFinalReceiptError("报销四条分录各自金额必须等于流水金额")
     if debit_total != expected_total or credit_total != expected_total:
@@ -413,7 +438,7 @@ def validate_bank_analysis_rules(
         for value in record.get("invoiceNumbers") or []
         if re.fullmatch(r"\d{8,20}", str(value))
     ]
-    if str(record.get("flowDirection") or "") == "inflow" and invoice_numbers and not transfer_account:
+    if str(record.get("flowDirection") or "") == "inflow" and invoice_numbers and not transfer_account and not interest_template:
         expected_body = " ".join(invoice_numbers)
         actual_body = str(analysis.get("explanation_body") or "").strip()
         if actual_body != expected_body:
@@ -434,6 +459,7 @@ def generate_bank_final_receipts(
     *,
     draft: bool = True,
     overwrite: bool = False,
+    template_root: Path | None = None,
 ) -> dict[str, Any]:
     """Generate final-shape upload-ready receipts for prepare or all."""
     output_root.mkdir(parents=True, exist_ok=True)
@@ -465,7 +491,7 @@ def generate_bank_final_receipts(
                 ),
             })
             continue
-        validate_bank_analysis_rules(record, current_analysis)
+        validate_bank_analysis_rules(record, current_analysis, template_root=template_root)
         amount = source_values(record)["transactionAmount"]
         receipt_id = f"bank-{company}-{month}-{key}"
         from .bank.layout import receipt_path
@@ -477,9 +503,12 @@ def generate_bank_final_receipts(
             reused += 1
         else:
             receipt = record.get("receipt") if isinstance(record.get("receipt"), Mapping) else {}
-            pdf_path = str(receipt.get("pdf") or "")
-            if not Path(pdf_path).is_file():
-                pdf_path = ""
+            pdf_candidates = receipt.get("pdfs") or [receipt.get("pdf")]
+            if not isinstance(pdf_candidates, list):
+                raise BankFinalReceiptError("receipt.pdfs 必须为PDF路径数组")
+            pdf_paths = list(dict.fromkeys(
+                str(value) for value in pdf_candidates if value and Path(str(value)).is_file()
+            ))
             entries = _entries_from_analysis(current_analysis or {}, amount)
             transaction_date = _date_from_analysis(current_analysis or {})
             payload = {
@@ -494,8 +523,8 @@ def generate_bank_final_receipts(
                         (current_analysis or {}).get("explanation"),
                         f" {transaction_date}" if transaction_date else "",
                     ),
-                    "attachments": 1 if pdf_path else 0,
-                    "attachmentFiles": ([{"path": pdf_path}] if pdf_path else []),
+                    "attachments": len(pdf_paths),
+                    "attachmentFiles": [{"path": value} for value in pdf_paths],
                     "invoiceCodes": [],
                     "userName": str(voucher_defaults.get("user_name") or ""),
                     "entries": entries,

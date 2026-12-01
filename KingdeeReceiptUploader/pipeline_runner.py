@@ -180,6 +180,17 @@ def main() -> int:
         workflow_stage=workflow_stage,
         workspace_root=workspace_root,
     )
-    if pipeline_source_key == "bank":
-        return run_bank_pipeline(context)
-    return run_invoice_pipeline(context)
+    from .upload_audit_report import record_event, safe_export
+    try:
+        result = run_bank_pipeline(context) if pipeline_source_key == "bank" else run_invoice_pipeline(context)
+        record_event(workspace_root, {'source': pipeline_source_key, 'status': 'pipeline_finished',
+            'exitCode': result, 'company': company, 'targetCompany': expected_company,
+            'month': month, 'stage': workflow_stage})
+        return result
+    except BaseException as exc:
+        record_event(workspace_root, {'source': pipeline_source_key, 'status': 'pipeline_aborted',
+            'error': str(exc), 'errorType': type(exc).__name__, 'company': company,
+            'targetCompany': expected_company, 'month': month, 'stage': workflow_stage})
+        raise
+    finally:
+        safe_export(workspace_root)

@@ -314,7 +314,7 @@ def run_ocr_stage(
         "sourceDirectory": str(month_directory.resolve()),
         "outputDirectory": str(output_directory.resolve()),
         "allowedInvoiceCodes": sorted(allowed_invoice_codes) if allowed_invoice_codes is not None else None,
-        "filterRule": "仅处理 allowedInvoiceCodes；purchase 的 allowedInvoiceCodes 必须来自用途确认信息.xlsx 匹配后且存在PDF的发票号",
+        "filterRule": "仅处理 allowedInvoiceCodes；purchase 的 allowedInvoiceCodes 必须来自usage_confirmation.xlsx 匹配后且存在PDF的发票号",
         "artifacts": [str(item.metadata_path.resolve()) for item in artifacts],
         "errors": errors,
         "summary": {

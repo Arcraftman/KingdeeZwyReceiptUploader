@@ -30,7 +30,10 @@
       "股东往来"
     ],
     "excludeKeywords": [
-      "归还股东借款"
+      "还股东借款",
+      "归还股东借款",
+      "偿还股东借款",
+      "股东借款还款"
     ],
     "expectedAccounts": [
       "source.bankAccountNumber",

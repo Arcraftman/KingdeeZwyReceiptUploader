@@ -54,7 +54,8 @@ def test_bank_source_values_split_housing_fund_from_verified_history() -> None:
 
 
 @pytest.mark.parametrize("with_pdf", [True, False])
-def test_prepare_existing_generates_final_drafts_and_preserves_edits(tmp_path: Path, with_pdf) -> None:
+@pytest.mark.parametrize("second_pdf", [True, False])
+def test_prepare_existing_generates_final_drafts_and_preserves_edits(tmp_path: Path, with_pdf, second_pdf) -> None:
     pdf = tmp_path / "V001.pdf"
     if with_pdf:
         pdf.write_bytes(b"%PDF-1.4 bank")
@@ -95,6 +96,10 @@ def test_prepare_existing_generates_final_drafts_and_preserves_edits(tmp_path: P
             ],
         }
     }
+    if with_pdf and second_pdf:
+        extra_pdf = tmp_path / "V001_fee.pdf"
+        extra_pdf.write_bytes(b"%PDF-1.4 fee")
+        matched["bank_a__V001"]["receipt"]["pdfs"] = [str(pdf), str(extra_pdf), str(pdf)]
     stamp_analysis(matched["bank_a__V001"], analysis["bank_a__V001"])
     output = tmp_path / "receipts" / "bank"
     report = generate_bank_final_receipts(
@@ -117,7 +122,9 @@ def test_prepare_existing_generates_final_drafts_and_preserves_edits(tmp_path: P
     matched_receipt = json.loads(matched_path.read_text(encoding="utf-8"))
     assert matched_receipt["draft"] is True
     assert matched_receipt["voucher"]["date"] == "2026-07-31"
-    assert matched_receipt["voucher"]["attachments"] == int(with_pdf)
+    assert matched_receipt["voucher"]["attachments"] == int(with_pdf) * (1 + int(second_pdf))
+    if with_pdf and second_pdf:
+        assert matched_receipt["voucher"]["attachmentFiles"] == [{"path": str(pdf)}, {"path": str(extra_pdf)}]
     assert not (output / "receipt_bank_a__V002").exists()
 
     matched_receipt["voucher"]["summary"] = "人工已修改"

@@ -80,7 +80,7 @@ def test_workspace_always_contains_all_builtin_sources(tmp_path: Path, monkeypat
                 "company_name": company_name,
             },
             "input": {
-                "usage_filename": "用途确认信息.xlsx",
+                "usage_filename": "usage_confirmation.xlsx",
                 "usage_column": "E",
             },
             "defaults": {
@@ -166,7 +166,7 @@ def test_workspace_always_contains_all_builtin_sources(tmp_path: Path, monkeypat
                 "company_name": "目标账套公司",
             },
             "input": {
-                "usage_filename": "用途确认信息.xlsx",
+                "usage_filename": "usage_confirmation.xlsx",
                 "usage_column": "E",
             },
             "defaults": {"analysis_validation": "strict", "upload_to_dataset_enabled": False},

@@ -76,11 +76,224 @@
       "properties": {
         "usage_filename": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "采购用途确认工作簿文件名，默认usage_confirmation.xlsx。"
+        },
+        "usage_confirmation_enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "统一配置于input。true按用途表过滤；false不读取用途表，全部采购PDF进入后续校验。默认true。sources.purchase中的同名旧字段仅供兼容，input优先。"
         },
         "usage_column": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "旧格式发票号码列（不是是否勾选列），默认E；显式布局启用时以columns.invoice_number为准。"
+        },
+        "research_income_filename": {
+          "type": "string",
+          "minLength": 1,
+          "default": "research_income.xls"
+        },
+        "research_income_matching_enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "auxiliary_create_missing": {
+          "type": "boolean",
+          "default": true
+        },
+        "usage_confirmation_layout": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "用途表独立布局；优先于usage_column。null或省略时沿用旧格式/表头自动识别；显式布局包含工作表、表头行、勾选值及七列。",
+          "additionalProperties": false,
+          "required": [
+            "sheet",
+            "header_row",
+            "selected_value",
+            "columns"
+          ],
+          "properties": {
+            "sheet": {
+              "type": "string",
+              "minLength": 1,
+              "description": "用途表工作表名称，必须与Excel标签完全一致；默认sheet1。"
+            },
+            "header_row": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "表头所在行，从1开始；数据从下一行读取，默认1。"
+            },
+            "selected_value": {
+              "type": "string",
+              "minLength": 1,
+              "description": "是否勾选列的保留值，默认“是”；单元格去掉首尾空格后精确匹配，其余行不纳入。"
+            },
+            "columns": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "selected",
+                "invoice_number",
+                "invoice_date",
+                "net_amount",
+                "invoice_tax",
+                "deductible_tax",
+                "supplier_name"
+              ],
+              "properties": {
+                "selected": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{1,3}$",
+                  "description": "是否勾选列，默认B；仅等于selected_value的行保留。"
+                },
+                "invoice_number": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{1,3}$",
+                  "description": "完整发票号码列，默认C；20位号码应在Excel中保存为文本，避免精度丢失。"
+                },
+                "invoice_date": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{1,3}$",
+                  "description": "开票日期列，默认F；例如2026-09-01。"
+                },
+                "net_amount": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{1,3}$",
+                  "description": "票面不含税金额列，默认G；不是价税合计。"
+                },
+                "invoice_tax": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{1,3}$",
+                  "description": "票面税额列，默认H；用于计算价税合计及不可抵扣部分。"
+                },
+                "deductible_tax": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{1,3}$",
+                  "description": "有效抵扣税额列，默认I；不得为空，无抵扣填写0；正数票须在0至票面税额之间，红字票区间反向。"
+                },
+                "supplier_name": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{1,3}$",
+                  "description": "销售方完整名称列，默认K；用于匹配供应商辅助核算。"
+                }
+              },
+              "description": "用途表字段到Excel列字母的映射；各字段必须使用不同列。"
+            }
+          },
+          "default": {
+            "sheet": "sheet1",
+            "header_row": 1,
+            "selected_value": "是",
+            "columns": {
+              "selected": "B",
+              "invoice_number": "C",
+              "invoice_date": "F",
+              "net_amount": "G",
+              "invoice_tax": "H",
+              "deductible_tax": "I",
+              "supplier_name": "K"
+            }
+          }
+        },
+        "research_income_layout": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "description": "研发收入表独立读取规则；省略或null使用下列详细默认值。",
+          "default": {
+            "sheet": null,
+            "header_row": null,
+            "header_scan_rows": 20,
+            "column_mode": "header",
+            "columns": {
+              "invoice_number": "发票号",
+              "invoice_date": "开票日期",
+              "research_flag": "是否研发收入"
+            },
+            "true_value": "是",
+            "false_value": "否"
+          },
+          "properties": {
+            "sheet": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "default": null,
+              "description": "研发收入工作表名称；null遍历所有工作表，具体名称仅读取指定表。"
+            },
+            "header_row": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "default": null,
+              "description": "表头行，从1起；null按表头扫描。letter模式必须明确填写。"
+            },
+            "header_scan_rows": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "description": "自动定位表头时扫描每张表前多少行；默认20。"
+            },
+            "column_mode": {
+              "type": "string",
+              "enum": [
+                "header",
+                "letter"
+              ],
+              "default": "header",
+              "description": "header按表头文字找列；letter按Excel大写列字母找列。"
+            },
+            "columns": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "invoice_number",
+                "invoice_date",
+                "research_flag"
+              ],
+              "properties": {
+                "invoice_number": {
+                  "type": "string",
+                  "minLength": 1,
+                  "default": "发票号",
+                  "description": "研发收入表invoice_number列，默认表头“发票号”；letter模式填写实际列字母。"
+                },
+                "invoice_date": {
+                  "type": "string",
+                  "minLength": 1,
+                  "default": "开票日期",
+                  "description": "研发收入表invoice_date列，默认表头“开票日期”；letter模式填写实际列字母。"
+                },
+                "research_flag": {
+                  "type": "string",
+                  "minLength": 1,
+                  "default": "是否研发收入",
+                  "description": "研发收入表research_flag列，默认表头“是否研发收入”；letter模式填写实际列字母。"
+                }
+              }
+            },
+            "true_value": {
+              "type": "string",
+              "minLength": 1,
+              "default": "是",
+              "description": "研发收入的匹配值，默认是；与false_value不得相同。"
+            },
+            "false_value": {
+              "type": "string",
+              "minLength": 1,
+              "default": "否",
+              "description": "非研发收入的匹配值，默认否；空白或其他值记异常，不猜测。"
+            }
+          }
         }
       }
     },
@@ -355,7 +568,7 @@
         },
         "filename_index_prefix": {
           "type": "string",
-          "pattern": "^[A-Za-z]+$"
+          "pattern": "^[A-Za-z0-9]+$"
         }
       }
     },

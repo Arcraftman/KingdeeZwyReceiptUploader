@@ -12,6 +12,15 @@ from typing import Any, Mapping
 from openpyxl.utils.cell import column_index_from_string
 
 from .xlsx_cache import load_read_only_workbook
+from .bank.serial_matching import separate_same_serials as _separate_same_serials
+
+
+def _statement_path(directory: Path, bank_key: str) -> Path:
+    paths = [directory / f"{bank_key}{suffix}" for suffix in (".xlsx", ".xls")]
+    existing = [p for p in paths if p.is_file()]
+    if len(existing) > 1:
+        raise BankStatementMatchError(f"银行流水同时存在xls和xlsx，须保留一个输入版本：{bank_key}")
+    return existing[0] if existing else paths[0]
 
 
 class BankStatementMatchError(RuntimeError):
@@ -297,6 +306,9 @@ def _read_statement_rows(
                         "sheet": worksheet.title,
                         "row": row_number,
                         "value": _json_value(raw_index),
+                        "reason": "流水号不符合配置，跳过本次匹配；不能猜测或伪造流水号",
+                        "bankDebitRaw": _json_value(values[debit_col - 1]),
+                        "bankCreditRaw": _json_value(values[credit_col - 1]),
                     })
                     continue
                 flow = _flow_fields(values[debit_col - 1], values[credit_col - 1])
@@ -371,6 +383,7 @@ def _read_receipts(
         source_pdf = Path(str(artifact.get("sourcePdf") or ""))
         artifact_relative = Path(str(artifact.get("artifactDirectory") or ""))
         index = source_pdf.stem
+        index = re.sub(r"__part\d+_\d+$", "", index)
         record = {
             "index": index if _matches_index(index, configured_length, configured_prefix) else "",
             "receipt": {
@@ -403,7 +416,7 @@ def read_bank_statement_rows(
     result: dict[str, list[dict[str, Any]]] = {}
     for bank_key, bank_config in sorted(bank_configs.items()):
         rows, _, _ = _read_statement_rows(
-            input_directory / f"{bank_key}.xlsx",
+            _statement_path(input_directory, bank_key),
             bank_key,
             bank_config,
             config_company,
@@ -454,7 +467,7 @@ def match_bank_statements(
             raise BankStatementMatchError(
                 f"project.json sources.bank.banks.{bank_key}.bank_account_number 尚未正确配置"
             )
-        statement_path = input_directory / f"{bank_key}.xlsx"
+        statement_path = _statement_path(input_directory, bank_key)
         all_statement_rows, ignored_rows, normalized_columns = _read_statement_rows(
             statement_path, bank_key, bank_config, config_company
         )
@@ -486,6 +499,11 @@ def match_bank_statements(
             if (reason := _transfer_skip_reason(row, config_company))
         ]
         skipped_indexes = {row["index"] for row in skipped_transfers}
+        same_serial_exclusions = [
+            {**row, "skipReason": "同流水号包含已排除的内部转账，本次一起跳过；保留原流水待单独核对", "downstreamEligible": False}
+            for row in statement_rows
+            if row["index"] in skipped_indexes and not _transfer_skip_reason(row, config_company)
+        ]
         statement_rows = [row for row in statement_rows if row["index"] not in skipped_indexes]
         skipped_receipts = [row for row in receipts if row["index"] in skipped_indexes]
         receipts = [row for row in receipts if row["index"] not in skipped_indexes]
@@ -501,6 +519,7 @@ def match_bank_statements(
         unmatched_receipt_rows: list[dict[str, Any]] = list(bank_exception_receipts)
         duplicates: list[dict[str, Any]] = []
         direction_errors: list[dict[str, Any]] = []
+        statements_by_index, receipts_by_index = _separate_same_serials(statements_by_index, receipts_by_index)
         for index in sorted(set(statements_by_index) | set(receipts_by_index)):
             statement_candidates = statements_by_index.get(index, [])
             receipt_candidates = receipts_by_index.get(index, [])
@@ -537,6 +556,7 @@ def match_bank_statements(
             entry = {
                 "index": index,
                 "flowDirection": statement["flowDirection"],
+                "transactionSerial": statement.get("transactionSerial", index),
                 "configCompany": config_company,
                 "bankAccountNumber": bank_account_number,
                 "counterpartyName": statement["counterpartyName"],
@@ -592,6 +612,7 @@ def match_bank_statements(
             "remarkExceptionStatements": skipped_remarks,
             "remarkExceptionReceipts": remark_receipts,
             "skippedInternalTransferStatements": skipped_transfers,
+            "sameSerialExclusions": same_serial_exclusions,
             "skippedInternalTransferReceipts": skipped_receipts,
             "bankAccountNumber": bank_account_number,
             "statementFile": str(statement_path.resolve()),

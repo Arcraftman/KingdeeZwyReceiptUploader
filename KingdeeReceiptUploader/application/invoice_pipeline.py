@@ -64,6 +64,18 @@ def _empty_map_report() -> dict[str, object]:
     return {"map": {}, "report": {"summary": {}}}
 
 
+def _apply_usage_scope(allowed, source_index, purchase_codes, enabled):
+    """Usage confirmation is authoritative for purchase PDFs only."""
+    if not enabled:
+        return set(allowed)
+    return {
+        code for code in allowed
+        if code in purchase_codes or not any(
+            path.parent.name == "purchase" for path in source_index.get(code, [])
+        )
+    }
+
+
 def _empty_match_report() -> dict[str, object]:
     return {
         "map": {},
@@ -107,7 +119,9 @@ def run_invoice_pipeline(context: PipelineContext) -> int:
     workflow_stage = context.workflow_stage
     workspace_root = context.workspace_root
     checkpoint("mapping")
-    usage_confirmation_enabled = bool(settings.get("usage_confirmation_enabled", True))
+    usage_confirmation_enabled = config.usage_confirmation_enabled
+    if usage_confirmation_enabled is None:
+        usage_confirmation_enabled = bool(settings.get("usage_confirmation_enabled", True))
     map_report = _empty_match_report()
     if pipeline_source_key in {"purchase", "all"} and usage_confirmation_enabled:
         map_report = match_month_directory(input_dir, config, map_path.parent)
@@ -170,7 +184,8 @@ def run_invoice_pipeline(context: PipelineContext) -> int:
     if pipeline_source_key in {"purchase", "all"}:
         if usage_confirmation_enabled:
             purchase_map_report = build_purchase_map(
-                usage_path, purchase_map_path, purchase_map_report_path
+                usage_path, purchase_map_path, purchase_map_report_path,
+                layout=config.usage_confirmation_layout,
             )
         else:
             purchase_map_report = build_purchase_map_from_pdfs(
@@ -215,7 +230,7 @@ def run_invoice_pipeline(context: PipelineContext) -> int:
             code: values for code, values in purchase_map_report["map"].items()
             if map_report.get("map", {}).get(code, "")
         }
-        purchase_map_report["report"]["scope"] = "仅保留用途确认信息.xlsx E列且purchase目录存在匹配PDF的发票号"
+        purchase_map_report["report"]["scope"] = "仅保留usage_confirmation.xlsx E列且purchase目录存在匹配PDF的发票号"
         purchase_map_report["report"]["summary"]["rawInvoiceCount"] = purchase_map_total_count
         purchase_map_report["report"]["summary"]["filteredInvoiceCount"] = len(purchase_map_report["map"])
         purchase_map_report["report"]["summary"]["excludedByUsagePdfFilterCount"] = purchase_map_total_count - len(purchase_map_report["map"])
@@ -234,7 +249,7 @@ def run_invoice_pipeline(context: PipelineContext) -> int:
             preload_api,
             input_dir,
             config,
-            create_missing=True,
+            create_missing=config.auxiliary_create_missing,
             wanted_items=map_item_names,
         )
         apply_preloaded_items(
@@ -380,6 +395,13 @@ def run_invoice_pipeline(context: PipelineContext) -> int:
         allowed_ocr_codes = set(source_pdf_codes)
         if only_mapped_invoices:
             allowed_ocr_codes.intersection_update(mapped_ocr_codes)
+        before_usage = set(allowed_ocr_codes)
+        allowed_ocr_codes = _apply_usage_scope(
+            allowed_ocr_codes, source_pdf_index, purchase_mapped_codes,
+            usage_confirmation_enabled and pipeline_source_key in {"purchase", "all"},
+        )
+        if before_usage != allowed_ocr_codes:
+            print(f"用途确认筛选：排除 {len(before_usage - allowed_ocr_codes)} 张未勾选或不在表内的采购发票，保留 {len(allowed_ocr_codes)} 张。")
         duplicate_pdf_groups = [
             {
                 "invoiceCode": code,
@@ -414,6 +436,8 @@ def run_invoice_pipeline(context: PipelineContext) -> int:
                         "excelOnlyMappingCount": len(mapped_ocr_codes - source_pdf_codes),
                         "processingInvoiceCodeCount": len(allowed_ocr_codes),
                     },
+                    "originalPdfs": {code: [str(path) for path in paths] for code, paths in source_pdf_index.items()},
+                    "excludedDocumentIds": sorted(source_pdf_codes - allowed_ocr_codes),
                     "invalidPdfs": source_invalid_pdfs,
                     "duplicatePdfs": duplicate_pdf_groups,
                     "unmappedPdfInvoiceCodes": sorted(source_pdf_codes - mapped_ocr_codes),
@@ -451,11 +475,27 @@ def run_invoice_pipeline(context: PipelineContext) -> int:
             print(f"  PDF       {single_pdf_count} 张有效 · {duplicate_pdf_count} 张重复 · {len(source_invalid_pdfs)} 张无效")
         else:
             print(inventory_message)
+        imported_prior_analysis = False
         if analysis_stage == "existing":
             checkpoint("analysis_existing")
             analysis_path = receipts_ocr_dir / "template_analysis.json"
             if not analysis_path.is_file():
-                raise OcrPipelineError(f"缺少已批准Qwen分析：{analysis_path}")
+                from .analysis_reuse import reuse_invoice_analysis
+                prior_values = (
+                    sales_map_report["map"] if pipeline_source_key == "sales"
+                    else purchase_map_report["map"] if pipeline_source_key == "purchase"
+                    else {**sales_map_report["map"], **purchase_map_report["map"]}
+                )
+                reused_count = reuse_invoice_analysis(
+                    root=ROOT, settings=settings, source=pipeline_source_key,
+                    destination=receipts_ocr_dir, allowed_codes=allowed_ocr_codes,
+                    pdf_index=source_pdf_index, map_values=prior_values,
+                    template_root=template_root, final_sample=final_sample,
+                    account_catalog=runtime_account_catalog,
+                    item_catalog=runtime_item_catalog,
+                )
+                imported_prior_analysis = True
+                print(f"已复用测试账套OCR与模板选择 {reused_count} 张；正在用当前账套重建分录。")
             loaded_analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
             if not isinstance(loaded_analysis, dict):
                 raise OcrPipelineError(f"Qwen分析文件不是JSON对象：{analysis_path}")
@@ -546,6 +586,16 @@ def run_invoice_pipeline(context: PipelineContext) -> int:
                     artifacts={"analysisExceptions": str(exception_path.resolve()), "workflowExceptions": str(workflow_exception_path.resolve())},
                     counters={"analysisExceptionCount": len(exception_codes)},
                 )
+            if not allowed_ocr_codes:
+                # All inputs have already been recorded as exceptions. Do not
+                # load an empty OCR selection or fall through to old receipts.
+                print("本业务全部单据已列入异常清单，无可提交凭证；跳过本业务，继续后续任务。")
+                checkpoint(
+                    "no_submittable_receipts",
+                    artifacts={"workflowExceptions": str(workflow_exception_path.resolve())},
+                    counters={"analysisExceptionCount": len(exception_codes), "submittableReceiptCount": 0},
+                )
+                return 0
             ocr_analysis_by_invoice = {code: dict(loaded_analysis[code]) for code in allowed_ocr_codes}
             for code, analysis in ocr_analysis_by_invoice.items():
                 if code in sales_map_report["map"]:
@@ -657,6 +707,49 @@ def run_invoice_pipeline(context: PipelineContext) -> int:
             if purchase_ocr_result["ready"]:
                 logger.info("小规模采购PDF通过精确OCR校验：%s 张", len(purchase_ocr_result["ready"]))
 
+        if config.research_income_matching_enabled and pipeline_source_key in {"sales", "all"}:
+            from KingdeeReceiptUploader.research_income import apply_research_income, load_research_income
+            research_path = (input_dir / config.research_income_filename).resolve()
+            research_path.relative_to(input_dir.resolve())
+            research_evidence = load_research_income(research_path, month, layout=config.research_income_layout)
+            research_missing = set(sales_map_report["map"]) - set(research_evidence)
+            replace_stage_exceptions(workflow_exception_path, pipeline_source_key, "research_income", [
+                {"documentId": code, "errorType": "missing_research_classification",
+                 "message": "研发收入表无该发票分类，本次跳过，不推断收入类别；车辆处置等特殊业务后续单独处理",
+                 "details": {"researchIncomeFile": str(research_path)}} for code in sorted(research_missing)
+            ])
+            for code in research_missing:
+                sales_map_report["map"].pop(code, None)
+            allowed_ocr_codes.difference_update(research_missing)
+            ocr_artifacts = [artifact for artifact in ocr_artifacts if artifact.invoice_code not in research_missing]
+            evidence = apply_research_income(sales_map_report["map"], research_path, month, layout=config.research_income_layout)
+            logger.info("研发收入表已核对：%s 条分类，按发票号精确匹配", len(evidence))
+
+        if imported_prior_analysis or (
+            config.research_income_matching_enabled and pipeline_source_key == "sales"
+            and analysis_stage not in {"llm", "all"}
+        ):
+            from .analysis_reuse import rebind_invoice_analysis
+            current_values = (
+                sales_map_report["map"] if pipeline_source_key == "sales"
+                else purchase_map_report["map"] if pipeline_source_key == "purchase"
+                else {**sales_map_report["map"], **purchase_map_report["map"]}
+            )
+            refreshed_analysis = rebind_invoice_analysis(
+                source=pipeline_source_key, destination=receipts_ocr_dir,
+                allowed_codes=allowed_ocr_codes, map_values=current_values,
+                template_root=template_root, final_sample=final_sample,
+                account_catalog=runtime_account_catalog,
+                item_catalog=runtime_item_catalog,
+            )
+            ocr_analysis_by_invoice = refreshed_analysis
+            for code, analysis in refreshed_analysis.items():
+                if code in sales_map_report["map"]:
+                    sales_map_report["map"][code]["ocrAnalysis"] = analysis
+                if code in purchase_map_report["map"]:
+                    purchase_map_report["map"][code]["ocrAnalysis"] = analysis
+            print(f"正式账套分录已重建：{len(refreshed_analysis)} 张。")
+
         if analysis_stage in {"llm", "all"}:
             checkpoint("llm")
             try:
@@ -746,6 +839,9 @@ def run_invoice_pipeline(context: PipelineContext) -> int:
             ),
             encoding="utf-8",
         )
+    if mode != "analysis-only" and template_catalog and not allowed_ocr_codes:
+        print(f"本来源无通过校验的单据，全部跳过；异常依据：{workflow_exception_path}")
+        return 0
     if mode == "analysis-only":
         analysis_report_path = receipts_ocr_dir / "template_analysis.json"
         review_path = resolve_config_path(str(paths_config["preupload_review_file"]), ROOT, company, month, pipeline_source_key)
@@ -754,7 +850,7 @@ def run_invoice_pipeline(context: PipelineContext) -> int:
         elif pipeline_source_key == "purchase" and not usage_confirmation_enabled:
             print(
                 f"采购PDF真实发票号：{len(source_pdf_codes)}，"
-                f"当前通过范围：{len(allowed_ocr_codes)}；小规模纳税人不使用用途确认信息.xlsx"
+                f"当前通过范围：{len(allowed_ocr_codes)}；小规模纳税人不使用usage_confirmation.xlsx"
             )
         else:
             catalog_note = "只读读取账套目录" if account_api_for_analysis is not None else "使用本地快照"
@@ -850,13 +946,18 @@ def run_invoice_pipeline(context: PipelineContext) -> int:
                     matches[0], item_class=item_class_name, item_class_id=item_class_id
                 )
                 mapped = item_class_maps.resolve_name(item_class_id, item_name, item_class_name)
-                values["auxiliaryItem"]["number"] = mapped["number"]
+                if config.auxiliary_create_missing:
+                    values["auxiliaryItem"]["number"] = mapped["number"]
             elif len(matches) == 0 and item_name:
+                if not config.auxiliary_create_missing:
+                    raise RuntimeError(f"当前账套没有辅助核算对象，禁止新增或沿用历史ID：{item_name}")
                 mapped = item_class_maps.resolve_name(item_class_id, item_name, item_class_name)
                 if mapped.get("remoteId"):
                     remote_item = {"id": mapped["remoteId"], "number": mapped["number"], "name": mapped["name"]}
                 else:
                     remote_max_number = int(item_class_result.get("remoteMaxNumber") or 0)
+                    if not config.auxiliary_create_missing:
+                        raise RuntimeError(f"当前公司仅允许使用已有辅助核算，禁止新增：{item_name}")
                     remote_item = create_auxiliary_item(account_api, item_class_id, mapped["number"], item_name, remote_max_number=remote_max_number)
                     item_class_maps.attach_remote_id(item_class_id, remote_item["number"], remote_item["id"], remote_item["name"], item_class_name)
                 values["auxiliaryItem"] = build_auxiliary_expectation(
@@ -984,7 +1085,7 @@ def run_invoice_pipeline(context: PipelineContext) -> int:
         if usage_confirmation_enabled:
             print(f"purchase_map：{purchase_map_path}，原始发票数：{purchase_map_report['report']['summary'].get('rawInvoiceCount', purchase_map_report['report']['summary']['invoiceCount'])}，用途确认+PDF筛选后：{purchase_map_report['report']['summary'].get('filteredInvoiceCount', len(purchase_map_report['map']))}，排除：{purchase_map_report['report']['summary'].get('excludedByUsagePdfFilterCount', 0)}，日期冲突：{purchase_map_report['report']['summary']['dateConflictCount']}，供应商冲突：{purchase_map_report['report']['summary']['supplierConflictCount']}")
         else:
-            print(f"purchase_map：{purchase_map_path}，小规模纳税人按实际PDF：{len(purchase_map_report['map'])}，用途确认信息.xlsx：不需要，OCR阻断：{purchase_map_report['report']['summary'].get('ocrBlockedCount', 0)}")
+            print(f"purchase_map：{purchase_map_path}，小规模纳税人按实际PDF：{len(purchase_map_report['map'])}，usage_confirmation.xlsx：不需要，OCR阻断：{purchase_map_report['report']['summary'].get('ocrBlockedCount', 0)}")
     logger.info("正式上传前审查报告：%s，状态：%s，警告：%s", review_path, review_report['reviewStatus'], review_report['summary']['warningCount'])
     if args.concise:
         print(f"上传前检查  {review_report['reviewStatus']} · 警告 {review_report['summary']['warningCount']}")

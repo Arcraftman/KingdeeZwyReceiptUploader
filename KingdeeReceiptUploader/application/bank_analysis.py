@@ -85,7 +85,7 @@ def run_bank_analysis(context: PipelineContext, bank_matched):
             bank_preload = preload_bank_counterparties(
                 analysis_api,
                 bank_matched,
-                create_missing=True,
+                create_missing=config.auxiliary_create_missing,
                 role_evidence=bank_role_evidence,
             )
             bank_preload_report = {
@@ -159,6 +159,7 @@ def run_bank_analysis(context: PipelineContext, bank_matched):
                 )
         elif bank_preload_reused:
             print("银行客户/供应商预加载已完成且 bank_map 未变化，本次复用。")
+        print("银行模板分析：正在读取目标账套科目与辅助核算目录…", flush=True)
         logger.info("开始读取目标账套科目目录，准备银行模板分析")
         account_data = analysis_api.get_subject_tree(effective=0, expand=True)
 
@@ -191,7 +192,7 @@ def run_bank_analysis(context: PipelineContext, bank_matched):
                     if key not in bank_matched or not isinstance(value, dict) or value.get("analysisStatus") != "ready_for_review":
                         continue
                     try:
-                        validate_bank_analysis_rules(bank_matched[key], value, account_catalog)
+                        validate_bank_analysis_rules(bank_matched[key], value, account_catalog, template_root=template_root)
                     except BankFinalReceiptError:
                         continue
                     existing_analyzed[str(key)] = dict(value)
@@ -228,7 +229,7 @@ def run_bank_analysis(context: PipelineContext, bank_matched):
                 "银行 LLM 复用已通过分析："
                 f"{len(existing_analyzed)} 张；仅重试未通过记录={len(artifacts)}"
             )
-        logger.info("银行 LLM 开始：待分析=%s，复用=%s，工作线程=%s", len(artifacts), len(existing_analyzed), worker_count)
+        logger.info("Qwen 分析开始：银行待分析 %s 张 · 复用 %s 张 · %s 个工作线程", len(artifacts), len(existing_analyzed), worker_count)
         with ThreadPoolExecutor(max_workers=worker_count) as executor:
             pending = [(artifact, executor.submit(analyze_bank_artifact, artifact)) for artifact in artifacts]
             for index, (artifact, future) in enumerate(pending, 1):
@@ -242,6 +243,8 @@ def run_bank_analysis(context: PipelineContext, bank_matched):
                         "reason": str(exc),
                         "sourcePdf": str(artifact.source_pdf),
                     }
+                if index == 1 or index % 5 == 0 or index == len(artifacts):
+                    logger.info("Qwen 分析进度：%s/%s", index, len(artifacts))
         bank_analysis_path.write_text(json.dumps(analyzed, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except (BankFinalReceiptError, OSError, json.JSONDecodeError, ValueError) as exc:
         print(f"银行 LLM 分析失败：{exc}", file=sys.stderr)

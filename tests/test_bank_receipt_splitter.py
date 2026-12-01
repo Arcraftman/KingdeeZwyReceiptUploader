@@ -65,7 +65,7 @@ def bank_config(
                 "split": {
                     "parts_per_page": 2,
                     "filename_index_length": 8,
-                    "filename_index_prefix": "1",
+                    "filename_index_prefix": "1-",
                 },
             }
         },

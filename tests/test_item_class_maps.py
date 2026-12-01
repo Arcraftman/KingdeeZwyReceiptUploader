@@ -45,5 +45,15 @@ def main() -> None:
     print("ItemClass 独立 map、重复复用和递增编码测试通过")
 
 
+def test_remote_alphanumeric_number(tmp_path):
+    store = ItemClassMapStore.load(tmp_path / "maps.json")
+    store.seed_remote(1, [{"id": "remote-1", "number": "FP0001", "name": "既有客户"}], "客户")
+    hit = store.resolve_name(1, "既有客户", "客户")
+    assert hit["number"] == "FP0001"
+    assert hit["remoteId"] == "remote-1"
+    assert hit["created"] is False
+    assert store.resolve_name(1, "新增客户", "客户")["number"] == "001"
+
+
 if __name__ == "__main__":
     main()

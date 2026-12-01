@@ -67,7 +67,7 @@ def _enrich_bank_counterparty_roles(
                 and _normalize_match_text(value.get("name")) == _normalize_match_text(counterparty_name)
             ):
                 role = "customer" if class_id == 1 else "supplier"
-                matches[role] = dict(value)
+                matches[role] = {**value, "itemClassId": class_id}
             for child in value.values():
                 visit(child, class_id)
         elif isinstance(value, list):
@@ -132,6 +132,9 @@ def _rule_candidates(
     reasons: dict[str, str] = {}
     has_business_values = isinstance(business_values, Mapping)
     values = business_values if has_business_values else {}
+    research_flag = values.get("researchIncome") if folder == "sales" else None
+    if research_flag is True:
+        text = _normalize_match_text(artifact.text + "\n研发收入")
     if folder == "bank":
         text = _normalize_match_text(artifact.text + "\n" + str(values.get("remark") or ""))
     flow_direction = str(values.get("flowDirection") or "").strip().lower()
@@ -150,6 +153,9 @@ def _rule_candidates(
         if str(value).strip()
     ]
     for item in candidate_records:
+        if research_flag is not None and (item.get("businessType") == "研发收入") != research_flag:
+            reasons[str(item.get("path"))] = "与研发收入表分类不一致"
+            continue
         if item.get("businessType") == "费用报销":
             from ..bank.rules import employee_payment_kind
             if employee_payment_kind(values) != "reimbursement":
@@ -263,6 +269,15 @@ def _rule_candidates(
             not bool(rules.get("defaultRequiresBusinessValues"))
             or has_business_values
         )
+        if default_allowed and rules.get("defaultRequiresCatalogRole"):
+            auxiliary = values.get("auxiliaryItem")
+            role_class = {"customer": 1, "supplier": 5}
+            default_allowed = (
+                folder == "bank" and isinstance(auxiliary, Mapping)
+                and auxiliary.get("id") not in (None, "", 0, "0")
+                and _normalize_match_text(auxiliary.get("name")) == _normalize_match_text(values.get("counterpartyName"))
+                and str(auxiliary.get("itemClassId")) in {str(role_class.get(role)) for role in configured_roles}
+            )
         if any_keywords and not matched_keywords and not default_allowed:
             reasons[str(item.get("path"))]="未命中业务关键词"
             continue

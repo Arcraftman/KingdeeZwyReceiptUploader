@@ -177,7 +177,7 @@ def analyze_ocr_and_choose_template(artifact: OcrArtifact, template_root: Path, 
         decision = {"status": "success", "templatePath": chosen_fee["path"],
                     "templateId": chosen_fee["id"], "confidence": 1.0,
                     "selectionMode": "bank_fee_remark", "llmAttempted": False,
-                    "reason": "流水备注包含手续费，按供应商应付账款付款模板生成"}
+                    "reason": "流水备注包含手续费，按当前公司手续费模板和目标账套科目生成"}
     elif employee_kind:
         chosen_employee = rule_candidates[0]
         decision = {"status": "success", "templatePath": chosen_employee["path"],

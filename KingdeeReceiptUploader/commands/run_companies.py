@@ -168,6 +168,20 @@ def main(argv: list[str] | None = None) -> int:
             if internal_mode == "confirm" and not args.allow_confirm:
                 raise CompanyRegistryError("stage=send/all requires run or an explicit confirmation command (--allow-confirm)")
             settings = build_job_settings(defaults, accountbook, dataset, job)
+            if (job.upload_to_dataset_enabled and job.prior_target_accountbook
+                    and job.prior_target_accountbook != accountbook.key):
+                prior_accountbook = accountbooks.get(job.prior_target_accountbook)
+                if prior_accountbook is None:
+                    raise CompanyRegistryError(
+                        f"原测试账套不存在，无法复用已有分析：{job.prior_target_accountbook}"
+                    )
+                from KingdeeReceiptUploader.configuration.paths import workspace_relative_path
+                settings["analysis_reuse_workspace_root"] = str(
+                    workspace_relative_path(
+                        prior_accountbook.login_account or "default",
+                        prior_accountbook.key, dataset.key, job.month,
+                    ).as_posix()
+                )
             settings["template_company_key"] = template_company.key
             settings["template_company_name"] = template_company.name
             settings["templates_file"] = str((Path("templates") / template_company.directory / "index.json").as_posix())

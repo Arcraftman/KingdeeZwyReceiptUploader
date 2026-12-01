@@ -200,6 +200,11 @@ def match_month_directory(month_directory: Path, config: Any, output_directory: 
     month_directory = month_directory.resolve()
     usage_path = month_directory / config.usage_filename
     usage_values, invalid_usage = read_xlsx_column(usage_path, config.usage_column) if usage_path.is_file() else ([], [{"xlsx": str(usage_path), "reason": "用途确认信息不存在"}])
+    if usage_path.is_file() and getattr(config, "usage_confirmation_layout", None):
+        from .purchase_map import build_purchase_map
+        mapped = build_purchase_map(usage_path, layout=config.usage_confirmation_layout)
+        usage_values = [{"key": code} for code in mapped["map"]]
+        invalid_usage = mapped["report"]["errors"]
     usage_keys = sorted({item["key"] for item in usage_values}, key=lambda value: (Decimal(value), value))
     purchase_candidates, invalid_purchase_xlsx, purchase_sources = read_purchase_folder_xlsx_a(month_directory)
     result_map: dict[str, str] = {}

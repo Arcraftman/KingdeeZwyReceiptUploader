@@ -243,7 +243,7 @@ def test_rejects_missing_statement_column_configuration(tmp_path: Path) -> None:
         )
 
 
-def test_duplicate_statement_index_is_partial(tmp_path: Path) -> None:
+def test_same_serial_without_amount_evidence_remains_unmatched(tmp_path: Path) -> None:
     input_dir = tmp_path / "input"
     input_dir.mkdir()
     write_statement(
@@ -274,8 +274,8 @@ def test_duplicate_statement_index_is_partial(tmp_path: Path) -> None:
         tmp_path / "bank_map.json",
         tmp_path / "bank_map.report.json",
     )
-    assert report["status"] == "partial"
-    assert report["summary"]["duplicateIndexCount"] == 1
+    assert report["status"] == "ok_with_unmatched"
+    assert report["summary"]["duplicateIndexCount"] == 0
     assert report["summary"]["matchedCount"] == 0
 
 @pytest.mark.parametrize('remark,debit,credit,party,expected', [

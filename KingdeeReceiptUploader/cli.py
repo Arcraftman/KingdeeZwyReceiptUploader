@@ -9,6 +9,8 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from .submission_plan import create_manifest, validate_manifest, read_json
+from .upload_audit_report import record_event, safe_export
 
 from .project_runtime import project_root
 from .api import KdzwyApi
@@ -109,23 +111,64 @@ def select_random_receipts(valid: list[tuple[Path, Any]], source: str, count: in
     return candidates[:min(count, len(candidates))]
 
 
-def run_confirm_sequential(
+def run_confirm_sequential(valid, api, paths, exception_ledger_path, source,
+                           verified_attachment_hashes=None, *, manifest_path=None):
+    """Freeze the exact upload scope before any save, then report even on interruption."""
+    workspace = paths.processing.parent
+    try:
+        if not api.dbid:
+            api.get_dynamic_system_params()
+        manifest_path = manifest_path or create_manifest(workspace, valid, api, source)
+        validate_manifest(manifest_path, valid, api)
+    except (OSError, ValueError) as exc:
+        print(f'提交清单检查失败，尚未提交凭证：{exc}', file=sys.stderr)
+        return True, 0
+    try:
+        return _run_confirm_sequential(valid, api, paths, exception_ledger_path, source,
+                                       verified_attachment_hashes, manifest_path=manifest_path)
+    finally:
+        try:
+            from .result_bundle import export_results
+            export_results(workspace, manifest_path)
+        except Exception as exc:
+            print(f'本批结果报告生成失败：{exc}；请勿因此重传凭证。', file=sys.stderr)
+
+
+def _run_confirm_sequential(
     valid: list[tuple[Path, Any]],
     api: KdzwyApi,
     paths: ProjectPaths,
     exception_ledger_path: Path,
     source: str,
     verified_attachment_hashes: set[str] | None = None,
+    *, manifest_path: Path,
 ) -> tuple[bool, int]:
     """Process receipts in order; stop only on an API/workflow failure."""
     completed = 0
+    batch_id = read_json(manifest_path)["batchId"]
+    workspace = paths.processing.parent
+    for path, receipt in valid:
+        record_event(workspace, {'batchId': batch_id, 'source': source, 'receiptId': receipt.receipt_id,
+            'file': str(path), 'status': 'queued', 'reason': '本批已纳入上传队列，尚未执行；前序失败时后续不执行'})
     for index, (path, receipt) in enumerate(valid, start=1):
         journal = None
+        confirmed = False
         try:
+            try:
+                validate_manifest(manifest_path, valid, api, receipt_id=receipt.receipt_id)
+            except (OSError, ValueError) as exc:
+                raise ReceiptError(f'尚未保存凭证：提交清单校验失败：{exc}') from exc
             print(f"[{index:>3}/{len(valid)}] 处理凭证", flush=True)
             tenant = f"{api.accounting_origin}/{api.session_company_id}/{api.dbid}"
             journal = UploadJournal(paths.processing / "uploads", tenant, receipt.receipt_id)
+            record_event(workspace, {'batchId': batch_id, 'source': source, 'receiptId': receipt.receipt_id,
+                'file': str(path), 'status': 'processing', 'targetCompanyId': api.session_company_id,
+                'targetDbId': api.dbid})
             result = process_one(receipt, api, journal, new_each_run=True)
+            record_event(workspace, {**result, 'batchId': batch_id, 'source': source,
+                'receiptId': receipt.receipt_id, 'file': str(path), 'targetCompanyId': api.session_company_id,
+                'targetDbId': api.dbid, 'reason': '上传处理函数返回；具体保存、回查和附件校验结果见完整依据'})
+            confirmed = True
             result["unresolvedInvoiceCodes"] = receipt.unresolved_invoice_codes
             if verified_attachment_hashes is not None and result.get("attachmentStatus") == "uploaded_linked_and_verified":
                 from .bank_upload_report import pdf_hash
@@ -144,6 +187,8 @@ def run_confirm_sequential(
             if index < len(valid):
                 time.sleep(3.0)
         except UploadInProgress as exc:
+            record_event(workspace, {'batchId': batch_id, 'source': source, 'receiptId': receipt.receipt_id,
+                'file': str(path), 'status': 'locked', 'error': str(exc)})
             print(f"批次停止：{receipt.receipt_id} -> {exc}", file=sys.stderr)
             return True, completed
         except (ApiError, ReceiptError, ValueError, OSError) as exc:
@@ -167,6 +212,7 @@ def run_confirm_sequential(
                 "stoppedBeforeNext": True,
             }
             audit(paths, result)
+            record_event(workspace, {**result, 'source': source, 'batchId': batch_id})
             if not failed_before_save and not resumable:
                 append_exception(
                     exception_ledger_path,
@@ -183,10 +229,14 @@ def run_confirm_sequential(
                     audit(paths, {**result, "archiveStatus": "failed", "archiveError": str(archive_error)})
             print(f"处理失败，已停止后续上传且不自动重试：{receipt.receipt_id} -> {exc}", file=sys.stderr)
             return True, completed
+        except KeyboardInterrupt:
+            record_event(workspace, {'batchId': batch_id, 'source': source, 'receiptId': '' if confirmed else receipt.receipt_id,
+                'file': str(path), 'status': 'interrupted', 'reason': '用户中断；请依据本批此前回查事件核对，不能推定未保存'})
+            raise
     return False, completed
 
 
-def main(argv: list[str] | None = None) -> int:
+def _main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="账无忧凭证与 PDF 附件批处理")
     parser.add_argument("--project-root", type=Path, default=project_root())
     parser.add_argument("--runtime-root", type=Path, default=None, help="本次账套工作区；日志、失败归档和审计均写入该目录")
@@ -404,6 +454,29 @@ def main(argv: list[str] | None = None) -> int:
         print(f"批次完成：串行成功处理 {processed} 张。")
         logger.info("批次完成: processed=%s", processed)
     return 1 if (failed or invalid) else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if '--help' in arguments or '-h' in arguments:
+        return _main(arguments)
+    probe = argparse.ArgumentParser(add_help=False)
+    probe.add_argument('--project-root', type=Path, default=project_root())
+    probe.add_argument('--runtime-root', type=Path)
+    probe.add_argument('--source', default='all')
+    options, _ = probe.parse_known_args(arguments)
+    workspace = options.runtime_root or options.project_root / 'runtime/workspaces/_manual'
+    if not workspace.is_absolute(): workspace = options.project_root / workspace
+    try:
+        result = _main(arguments)
+        record_event(workspace, {'source': options.source, 'status': 'batch_finished', 'exitCode': result,
+            'reason': '批处理结束；退出码0也不等同于每条记录均已上传，逐条见明细'})
+        return result
+    except BaseException as exc:
+        record_event(workspace, {'source': options.source, 'status': 'batch_aborted', 'error': str(exc), 'errorType': type(exc).__name__})
+        raise
+    finally:
+        safe_export(workspace)
 
 
 if __name__ == "__main__":

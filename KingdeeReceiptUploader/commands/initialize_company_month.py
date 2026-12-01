@@ -196,16 +196,30 @@ def normalize_input_settings(value: object) -> dict[str, str]:
         result = dict(value)
     else:
         raise CompanyRegistryError("project.input must be an object")
-    allowed = {"usage_filename", "usage_column"}
+    allowed = {"usage_confirmation_enabled", "usage_filename", "usage_column", "usage_confirmation_layout", "research_income_layout", "research_income_filename", "research_income_matching_enabled", "auxiliary_create_missing"}
     unsupported = sorted(set(result) - allowed)
     if unsupported:
         raise CompanyRegistryError("project.input contains unsupported fields: " + ", ".join(unsupported))
     normalized = {
-        "usage_filename": str(result.get("usage_filename") or "用途确认信息.xlsx").strip(),
+        "usage_filename": str(result.get("usage_filename") or "usage_confirmation.xlsx").strip(),
         "usage_column": str(result.get("usage_column") or "E").strip(),
+        "research_income_filename": str(result.get("research_income_filename") or "research_income.xls").strip(),
     }
     if not all(normalized.values()):
         raise CompanyRegistryError("project.input filenames and column names must not be empty")
+    for key, default in (("usage_confirmation_enabled", True), ("research_income_matching_enabled", False), ("auxiliary_create_missing", True)):
+        setting = result.get(key, default)
+        if not isinstance(setting, bool):
+            raise CompanyRegistryError(f"project.input.{key} must be boolean")
+        normalized[key] = setting
+    from KingdeeReceiptUploader.research_income import validate_research_layout
+    normalized["research_income_layout"] = validate_research_layout(result.get("research_income_layout"))
+    from KingdeeReceiptUploader.usage_layout import DEFAULT_USAGE_LAYOUT, validate_usage_layout
+    if "usage_confirmation_layout" in result:
+        normalized["usage_confirmation_layout"] = validate_usage_layout(result["usage_confirmation_layout"])
+    elif not result:
+        normalized["usage_confirmation_layout"] = validate_usage_layout(DEFAULT_USAGE_LAYOUT)
+        normalized["usage_column"] = "C"
     return normalized
 
 
@@ -312,6 +326,9 @@ def main(argv: list[str] | None = None) -> int:
         safe_defaults = normalize_month_defaults(project_payload.get("defaults"))
         input_settings = normalize_input_settings(project_payload.get("input"))
         source_settings = normalize_source_settings(project_payload.get("sources"))
+        legacy_usage = source_settings["purchase"].pop("usage_confirmation_enabled", True)
+        if "usage_confirmation_enabled" not in (project_payload.get("input") or {}):
+            input_settings["usage_confirmation_enabled"] = legacy_usage
         execution_enabled_sources = [
             source for source in BUILT_IN_SOURCES if source_settings[source]["enabled"]
         ]

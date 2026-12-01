@@ -282,7 +282,7 @@ def initialize(rows, dataset, month, target):
 def console(rows):
     help_text = (
         'list | login | discover | month DATASET YYYY-MM TARGET | '
-        'run DATASET YYYY-MM | bank/exceptions/unmatched/verify DATASET YYYY-MM | status | help | quit'
+        'run DATASET YYYY-MM | bank/exceptions/unmatched/verify DATASET YYYY-MM | review ... | results WORKSPACE | status | help | quit'
     )
     print('Setup console: ' + help_text)
     while True:
@@ -315,6 +315,9 @@ def console(rows):
                 from KingdeeReceiptUploader.configuration import company_config_filename
                 config_name = company_config_filename(row['company_id'], row['name']).removesuffix('.json')
                 subprocess.run([sys.executable, "-m", "KingdeeReceiptUploader.command_dispatch", mapping[cmd], config_name, args[1]], check=True, env=process_environment())
+            elif cmd in ('review', 'results'):
+                subprocess.run([sys.executable, '-m', 'KingdeeReceiptUploader.command_dispatch', cmd, *args],
+                               check=True, env=process_environment())
             elif cmd == 'help' and not args:
                 print(help_text)
             else:

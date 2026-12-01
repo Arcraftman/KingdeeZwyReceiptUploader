@@ -58,6 +58,13 @@ def validate_filled_entries(decision: Mapping[str, Any], context: Mapping[str, A
     entries = decision.get("filledEntries")
     if not isinstance(entries, list) or not entries:
         return ["filledEntries 为空或不是数组"]
+    from .account_structure import account_detail_errors
+    errors.extend(account_detail_errors(
+        [entry for entry in entries if isinstance(entry, Mapping)],
+        list(accounts.values()),
+        [item for catalog in classes.values() if str(catalog.get("itemClassId")) in {"1", "5"}
+         for item in catalog.get("items", [])],
+    ))
     debit = 0.0
     credit = 0.0
     for index, entry in enumerate(entries, 1):

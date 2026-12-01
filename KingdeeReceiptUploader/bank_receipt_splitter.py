@@ -20,6 +20,7 @@ _FILENAME_INDEX_LABELS = (
     ("交易流水号", "transaction_serial"),
     ("交易流水", "transaction_serial"),
     ("核心流水号", "transaction_serial"),
+    ("流水号", "transaction_serial"),
     ("回单编号", "receipt_number"),
     ("银行回单号", "receipt_number"),
     ("回单号", "receipt_number"),
@@ -142,7 +143,7 @@ def _fingerprint(
         "partsPerPage": parts_per_page,
         "filenameIndexLength": filename_index_length,
         "filenameIndexPrefix": filename_index_prefix,
-        "namingVersion": 8,
+        "namingVersion": 9,
     }
 
 
@@ -280,6 +281,8 @@ def _split_one_bank(
                         if filename_index and filename_key not in seen_filename_keys:
                             relative_name = f"{filename_index}.pdf"
                             seen_filename_keys.add(filename_key)
+                        elif filename_index:
+                            relative_name = f"{filename_index}__part{page_index + 1:04d}_{part_index + 1:02d}.pdf"
                         else:
                             exception_dir = output_dir / "bank_exception"
                             exception_dir.mkdir(parents=True, exist_ok=True)

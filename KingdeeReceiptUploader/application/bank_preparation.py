@@ -41,20 +41,39 @@ def run_bank_preparation(context: PipelineContext, bank_matched):
         print(f"银行 LLM 分析必须是 JSON 对象：{bank_analysis_path}", file=sys.stderr)
         return 2
     missing_bank_analysis = sorted(set(bank_matched) - set(bank_analysis))
-    if missing_bank_analysis:
-        print(f"银行 LLM 分析不完整，缺少：{missing_bank_analysis[:10]}", file=sys.stderr)
-        return 2
-    try:
-        for key, record in bank_matched.items():
-            current_analysis = bank_analysis.get(key)
-            if (
-                isinstance(current_analysis, dict)
-                and current_analysis.get("analysisStatus") == "ready_for_review"
-            ):
-                validate_bank_analysis_rules(record, current_analysis)
-    except BankFinalReceiptError as exc:
-        print(f"银行已有分析的固定科目校验失败：{exc}", file=sys.stderr)
-        return 2
+    for key in missing_bank_analysis:
+        bank_analysis[key] = {"analysisStatus": "blocked", "reason": "缺少银行模板分析，本次跳过"}
+    validation_exceptions = []
+    for key, record in bank_matched.items():
+        current_analysis = bank_analysis.get(key)
+        if isinstance(current_analysis, dict) and current_analysis.get("analysisStatus") == "ready_for_review":
+            try:
+                validate_bank_analysis_rules(record, current_analysis, template_root=getattr(context, "template_root", None))
+            except BankFinalReceiptError as exc:
+                validation_exceptions.append({"documentId": key, "errorType": "bank_preparation_validation", "active": True,
+                    "reason": str(exc), "statement": record.get("statement"), "receipt": record.get("receipt")})
+                current_analysis["preparationValidation"] = {
+                    "previousAnalysisStatus": current_analysis["analysisStatus"],
+                    "previousReason": current_analysis.get("reason"), "error": str(exc)}
+                current_analysis["analysisStatus"] = "blocked"
+                current_analysis["reason"] = f"提交前校验未通过，本次跳过：{exc}"
+    if validation_exceptions or missing_bank_analysis:
+        temporary = bank_analysis_path.with_suffix('.validation.tmp')
+        temporary.write_text(json.dumps(bank_analysis, ensure_ascii=False, indent=2), encoding='utf-8')
+        temporary.replace(bank_analysis_path)
+        exception_path = context.map_path.parent / 'preparation_exceptions.json'
+        exception_path.write_text(json.dumps({"exceptions": validation_exceptions,
+            "missingAnalysis": missing_bank_analysis}, ensure_ascii=False, indent=2), encoding='utf-8')
+        print(f"银行提交前异常分流：校验未通过 {len(validation_exceptions)} 条，缺少分析 {len(missing_bank_analysis)} 条；已记录并跳过。")
+    else:
+        exception_path = context.map_path.parent / 'preparation_exceptions.json'
+        if exception_path.is_file():
+            previous = json.loads(exception_path.read_text(encoding='utf-8'))
+            for item in previous.get('exceptions', []):
+                if bank_analysis.get(item.get('documentId'), {}).get('analysisStatus') == 'ready_for_review':
+                    item['active'] = False
+                    item['resolution'] = '当前分析已通过提交前校验，历史异常已解决'
+            exception_path.write_text(json.dumps(previous, ensure_ascii=False, indent=2), encoding='utf-8')
 
     if mode == "analysis-only":
         print("已批准银行 LLM 分析检查完成；analysis-only 不生成 receipt。")
@@ -77,6 +96,7 @@ def run_bank_preparation(context: PipelineContext, bank_matched):
                 voucher_defaults,
                 draft=False,
                 overwrite=True,
+                template_root=context.template_root,
             )
         except (BankFinalReceiptError, OSError, ValueError) as exc:
             print(f"银行最终 receipt 生成失败：{exc}", file=sys.stderr)

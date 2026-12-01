@@ -1,5 +1,6 @@
 """OCR every single-page bank receipt after the complete split stage."""
 from __future__ import annotations
+import re
 
 from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
 import logging
@@ -86,6 +87,7 @@ def _bank_text_complete(text: str, expected_index: str) -> bool:
 def _extract_text(pdf_path: Path) -> tuple[str, str]:
     with pymupdf.open(pdf_path) as document:
         expected_index = pdf_path.stem
+        expected_index = re.sub(r"__part\d+_\d+$", "", expected_index)
         candidates: list[tuple[str, str]] = []
         native_text = "\n".join(
             (page.get_text("text", sort=True) or "").strip() for page in document

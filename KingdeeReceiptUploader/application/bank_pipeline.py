@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import subprocess
+from pathlib import Path
+from dataclasses import replace
 from KingdeeReceiptUploader.project_runtime import process_environment
 import sys
 
@@ -68,6 +70,49 @@ def _verify_pdf_gate(context: PipelineContext) -> int:
 
 
 def _submit_existing_bank(context: PipelineContext) -> int:
+    if ((not (context.receipt_dir / "bank_receipt_generation.report.json").is_file()
+         or not any(context.receipt_dir.rglob("receipt_*/receipt.json")))
+            and context.settings.get("analysis_reuse_workspace_root")):
+        from .analysis_reuse import StalePriorAnalysis, reuse_bank_analysis
+        from .bank_preparation import run_bank_preparation
+        try:
+            reused_count = reuse_bank_analysis(context)
+            print(f"已复用测试账套银行OCR与模板选择 {reused_count} 条，分录按当前正式账套重新解析。")
+            bank_matched, _ = load_bank_records(
+                context.map_path.parent / "bank_map.json",
+                context.map_path.parent / "bank_map.report.json",
+            )
+            prepared = run_bank_preparation(replace(context, mode="prepare"), bank_matched)
+            if prepared:
+                return prepared
+        except StalePriorAnalysis as exc:
+            print(f"原始银行数据已变化，改为在当前账套重新执行银行全流程：{exc}")
+            return run_bank_pipeline(replace(context, analysis_stage="all"))
+        except (OSError, ValueError, BankFinalReceiptError) as exc:
+            print(f"复用历史银行分析失败，未进入上传：{exc}", file=sys.stderr)
+            return 2
+    # Quarantine missing-PDF receipts rather than blocking unrelated valid receipts.
+    pdf_report = verify_bank_pdf_links(context.receipt_dir, excluded_record_keys=_excluded_bank_record_keys(context))
+    if pdf_report['missingPdfCount']:
+        import shutil
+        from uuid import uuid4
+        from KingdeeReceiptUploader.upload_audit_report import record_event
+        for item in pdf_report['missing']:
+            path = Path(item['receipt']).resolve()
+            if path.name != 'receipt.json' or not path.is_file():
+                continue
+            path.relative_to(context.receipt_dir.resolve())
+            target = context.workspace_root / 'generated' / 'excluded_receipts' / 'bank' / uuid4().hex / path.parent.name
+            target.resolve().relative_to(context.workspace_root.resolve())
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(path.parent), str(target))
+            record_event(context.workspace_root, {'source': 'bank', 'receiptId': item.get('receiptId'),
+                'status': 'excluded', 'reason': item['error'], 'file': str(target / 'receipt.json')})
+        report_path = context.map_path.parent / 'pdf_upload_exclusions.json'
+        report_path.write_text(json.dumps(pdf_report, ensure_ascii=False, indent=2), encoding='utf-8')
+    if not any(context.receipt_dir.rglob('receipt.json')):
+        print('银行无可上传凭证，已记录异常并跳过。')
+        return 0
     gate = _verify_pdf_gate(context)
     if gate:
         return gate

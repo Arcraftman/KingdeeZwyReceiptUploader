@@ -10,6 +10,7 @@ from typing import Any, Mapping
 from .bank.rules import employee_payment_kind, is_supplier_refund, internal_transfer_account, is_bank_fee
 from .item_class import AUXILIARY_ITEM_CLASSES, resolve_item_class_id
 from .xlsx_cache import load_read_only_workbook
+from .auxiliary_items import read_item_pages, normalize_item_name
 
 
 @dataclass
@@ -358,19 +359,23 @@ def preload_items(api: Any, month_dir: Path, config: Any, extra_columns: list[Ma
     )
     result = PreloadedItems(source_columns={str(class_id): names for class_id, names in wanted.items()})
     for class_id in sorted(set(wanted) | set(AUXILIARY_ITEM_CLASSES.values())):
-        data = api.get_items_v1(class_id, page_size=500)
-        rows = list(data.get("rows", [])) if isinstance(data, dict) else []
+        rows = read_item_pages(api, class_id)
         bucket = result.by_class.setdefault(class_id, {})
         for row in rows:
             if isinstance(row, dict) and str(row.get("name", "")).strip():
                 bucket[str(row["name"]).strip()] = dict(row)
-        if not create_missing:
-            continue
         for name in wanted.get(class_id, []):
-            if name in bucket:
+            matches = [row for row in rows if normalize_item_name(row.get("name", "")) == normalize_item_name(name)]
+            if len(matches) > 1:
+                raise ValueError(f"辅助核算名称匹配不唯一，禁止新增：itemClassId={class_id}, name={name}")
+            if matches:
+                bucket[name] = dict(matches[0])
+                continue
+            if not create_missing:
                 continue
             number = api.get_next_item_number_v1(class_id)
             created = api.create_item_v1(class_id, number, name)
             bucket[name] = created
+            rows.append(created)
             result.created.append({"itemClassId": class_id, "name": name, "number": created.get("number"), "id": created.get("id")})
     return result

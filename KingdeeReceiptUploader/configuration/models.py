@@ -51,6 +51,7 @@ class CompanyJob:
     source: str = "all"
     purpose: str = "production"
     upload_to_dataset_enabled: bool = False
+    prior_target_accountbook: str = ""
     enabled: bool = True
     overrides: dict[str, Any] = field(default_factory=dict)
     template_company: str = ""

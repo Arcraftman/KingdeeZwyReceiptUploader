@@ -1,0 +1,85 @@
+{
+  "id": "company_21726397-bank-interest-income",
+  "name": "银行_银行回单_银行结算_银行结息_人民币",
+  "version": "1.0",
+  "documentBlock": "银行",
+  "documentType": "银行回单",
+  "settlementMethod": "银行结算",
+  "businessType": "银行结息",
+  "currency": "人民币",
+  "keywords": [
+    "银行结息",
+    "结息",
+    "利息入账"
+  ],
+  "when": {},
+  "matchRules": {
+    "sourceFolders": [
+      "bank"
+    ],
+    "flowDirections": [
+      "inflow"
+    ],
+    "allowedDocumentBlocks": [
+      "银行"
+    ],
+    "requiredKeywords": [],
+    "anyKeywords": [
+      "银行结息",
+      "结息",
+      "存款利息",
+      "利息入账"
+    ],
+    "excludeKeywords": [
+      "贷款利息",
+      "利息支出",
+      "还利息"
+    ],
+    "expectedAccounts": [
+      "source.bankAccountNumber",
+      "560302"
+    ],
+    "priority": 310
+  },
+  "summary": {
+    "header": "",
+    "body": "银行结息",
+    "separator": " "
+  },
+  "amountSource": "source",
+  "entries": [
+    {
+      "dc": 1,
+      "accountSelector": {
+        "numberFrom": "source.bankAccountNumber",
+        "name": "银行存款（由project.json动态注入）"
+      },
+      "amountFrom": "source.amount",
+      "amountForFrom": "source.amount"
+    },
+    {
+      "dc": 1,
+      "accountSelector": {
+        "number": "560302",
+        "name": "财务费用_利息"
+      },
+      "amountFrom": "source.amount",
+      "amountForFrom": "source.amount",
+      "amountSign": -1
+    }
+  ],
+  "enabled": true,
+  "usageNote": "银行结息收款：借当前银行科目正数，借560302财务费用_利息红字负数；第二行不追加日期。",
+  "historicalEvidence": {
+    "sourceFile": "20261012164130_凭证列表（不合并）_【智轻云(上海)科技有限公司】_2026年第5期至2026年第9期.xlsx",
+    "voucherRefs": [
+      {
+        "date": "2026-06-21",
+        "voucher": "记-97",
+        "firstRow": 851,
+        "lastRow": 852
+      }
+    ],
+    "note": "本公司历史借银行正数、借560302红字；当期金额取流水，银行科目取配置。"
+  }
+}

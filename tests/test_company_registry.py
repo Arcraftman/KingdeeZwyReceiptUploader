@@ -277,7 +277,7 @@ class RegistryV8Tests(unittest.TestCase):
                 "company_name": "测试公司",
             },
             "target": {"accountbook_key": "company_1", "company_id": "1", "company_name": "测试公司"},
-            "input": {"usage_filename": "用途确认信息.xlsx", "usage_column": "E"},
+            "input": {"usage_filename": "usage_confirmation.xlsx", "usage_column": "E"},
             "defaults": {"analysis_validation": "strict"},
             "sources": {
                 source: {
@@ -365,6 +365,7 @@ class RegistryV8Tests(unittest.TestCase):
             self.assertTrue(all(job.target_company_id == "1" for job in jobs))
             self.assertTrue(all(job.target_company_name == "测试公司" for job in jobs))
             self.assertTrue(all(job.upload_to_dataset_enabled for job in jobs))
+            self.assertTrue(all(job.prior_target_accountbook == "company_2" for job in jobs))
             same_company_settings = build_job_settings(
                 {"analysis_validation": "strict"},
                 AccountbookProfile(

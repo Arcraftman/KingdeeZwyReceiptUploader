@@ -117,7 +117,7 @@ runtime/data/inbox/company_<id>_<公司名>/<YYYY-MM>/project.json
     "company_name": "上海微誉信息技术有限公司"
   },
   "input": {
-    "usage_filename": "用途确认信息.xlsx",
+    "usage_filename": "usage_confirmation.xlsx",
     "usage_column": "E"
   },
   "defaults": {
@@ -167,7 +167,7 @@ runtime/data/inbox/company_<id>_<公司名>/<YYYY-MM>/project.json
 - `defaults`：通用校验、并发、用途、映射和上传目标开关。生成器将来源支持的同名字段展开，来源值优先。
 - `sources.<业务>`：四个业务都必须精确写全 `enabled`、`stage`；只有 `enabled=true` 才会执行。
 - `defaults.upload_to_dataset_enabled`：false 为 dataset → target，true 为 dataset → dataset。month 命令要求两者ID不同；生成后可手动打开此开关。
-- `sources.purchase.usage_confirmation_enabled`：默认 `true`；设为 `false` 表示小规模纳税人，不要求 `用途确认信息.xlsx`，purchase 直接以实际 PDF 为范围并把价税合计计入成本/费用。
+- `sources.purchase.usage_confirmation_enabled`：默认 `true`；设为 `false` 表示小规模纳税人，不要求 `usage_confirmation.xlsx`，purchase 直接以实际 PDF 为范围并把价税合计计入成本/费用。
 - `sources.bank.banks`：每个 bank key 保存单银行 `enabled`、`bank_account_number` 和 `split`。
 - `sources.bank.statement_columns`：与 `banks` 使用完全相同的 bank key，分别保存各银行 XLSX 的五列位置。
 - 某个 source 还可直接覆盖 `analysis_validation`、并发数、`purpose`和 `only_mapped_invoices`；不再使用嵌套 `overrides`。

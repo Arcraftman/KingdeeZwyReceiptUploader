@@ -130,6 +130,8 @@ def test_weiyu_kept_templates_use_their_own_source_and_verified_accounts() -> No
         "bank-10": {"221103", "224109", "source.bankAccountNumber"},
         "bank-20": {"source.bankAccountNumber", "224105"},
         "bank-23": {"source.bankAccountNumber", "2001"},
+        "bank-24": {"source.bankAccountNumber", "560302"},
+        "bank-25": {"source.bankAccountNumber", "224105"},
     }
     counts = {source: 0 for source in expected_sources}
     for record in catalog.records:
@@ -140,7 +142,7 @@ def test_weiyu_kept_templates_use_their_own_source_and_verified_accounts() -> No
         if record["id"] in expected_accounts:
             accounts = {str(entry["accountSelector"].get("number", entry["accountSelector"].get("numberFrom"))) for entry in template["entries"]}
             assert accounts == expected_accounts[str(record["id"])]
-    assert counts == {"sales": 1, "purchase": 6, "bank": 20, "misc": 6}
+    assert counts == {"sales": 1, "purchase": 7, "bank": 22, "misc": 6}
 
 
 def test_weiyu_ground_truth_manifest_covers_every_voucher() -> None:
@@ -183,6 +185,9 @@ def test_bank_routes_real_voucher_archetypes_and_blocks_generic_transfer() -> No
     _assert_one("bank", "上海银行电子回单 缴社保", "bank-09")
     _assert_one("bank", "上海银行电子回单 缴公积金", "bank-10")
     _assert_one("bank", "招商银行电子回单 股东借款", "bank-20")
+    _assert_one("bank", "招商银行电子回单 归还股东借款", "bank-25", {"flowDirection": "outflow"})
+    _assert_one("bank", "招商银行电子回单 还股东借款", "bank-25", {"flowDirection": "outflow"})
+    assert _route("bank", "招商银行电子回单 还股东借款", {"flowDirection": "inflow"}) == []
     _assert_one("bank", "招商银行电子回单 贷款发放 流动资金贷款", "bank-23")
     assert _route("bank", "招商银行电子回单 银行账户管理费") == []
     _assert_one("bank", "上海银行电子回单 应付账款 发票款 转账手续费", "bank-13")

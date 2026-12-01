@@ -6,6 +6,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from KingdeeReceiptUploader.usage_layout import DEFAULT_USAGE_LAYOUT
+from KingdeeReceiptUploader.research_income import DEFAULT_RESEARCH_LAYOUT
 from unittest.mock import patch
 
 
@@ -349,7 +351,7 @@ class InitializeCompanyMonthV8Tests(unittest.TestCase):
         )
         self.assertEqual(
             normalize_input_settings(None),
-            {"usage_filename": "用途确认信息.xlsx", "usage_column": "E"},
+            {"usage_confirmation_enabled": True, "usage_filename": "usage_confirmation.xlsx", "usage_column": "C", "usage_confirmation_layout": DEFAULT_USAGE_LAYOUT, "research_income_layout": DEFAULT_RESEARCH_LAYOUT, "research_income_filename": "research_income.xls", "research_income_matching_enabled": False, "auxiliary_create_missing": True},
         )
         sources = normalize_source_settings(None)
         self.assertEqual(set(sources), set(BUILT_IN_SOURCES))

@@ -54,7 +54,10 @@
     "excludeCounterpartyEqualsConfigCompany": true,
     "counterpartyRoles": [
       "supplier"
-    ]
+    ],
+    "defaultForSource": true,
+    "defaultRequiresBusinessValues": true,
+    "defaultRequiresCatalogRole": true
   },
   "amountSource": "source",
   "summary": {

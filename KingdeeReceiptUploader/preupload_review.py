@@ -41,6 +41,19 @@ def _analysis_is_corroborated(analysis: Mapping[str, Any], voucher: Mapping[str,
     credit = sum(float(item.get("amount", 0) or 0) for item in entries if isinstance(item, Mapping) and item.get("dc") == -1)
     transaction_amount = _first_money_value(extracted, "transactionAmount")
     if transaction_amount is not None:
+        interest_template = str(analysis.get("templatePath") or "").endswith("银行_银行回单_银行结算_银行结息_人民币_template.json")
+        if interest_template:
+            expected = float(transaction_amount)
+            return (
+                extracted.get("amountValidated") is True
+                and bool(extracted.get("amountSource"))
+                and len(entries) == 2
+                and entries[0].get("dc") == entries[1].get("dc") == 1
+                and _money_equal(entries[0].get("amount"), expected)
+                and _money_equal(entries[1].get("amount"), -expected)
+                and str(entries[0].get("accountNumber") or "") == str(analysis.get("bankAccountNumber") or "")
+                and str(entries[1].get("accountNumber") or "") == "560302"
+            )
         return (
             extracted.get("amountValidated") is True
             and bool(extracted.get("amountSource"))

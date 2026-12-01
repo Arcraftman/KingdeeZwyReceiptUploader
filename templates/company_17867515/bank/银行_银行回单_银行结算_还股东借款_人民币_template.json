@@ -1,0 +1,40 @@
+{
+  "id": "bank-25",
+  "name": "银行_银行回单_银行结算_还股东借款_人民币",
+  "version": "1.0",
+  "documentBlock": "银行",
+  "documentType": "银行回单",
+  "settlementMethod": "银行结算",
+  "businessType": "还股东借款",
+  "currency": "人民币",
+  "keywords": ["还股东借款", "归还股东借款", "偿还股东借款", "银行回单"],
+  "when": {},
+  "matchRules": {
+    "sourceFolders": ["bank"],
+    "flowDirections": ["outflow"],
+    "allowedDocumentBlocks": ["银行"],
+    "requiredKeywords": [],
+    "anyKeywords": ["还股东借款", "归还股东借款", "偿还股东借款", "股东借款还款"],
+    "excludeKeywords": [],
+    "expectedAccounts": ["224105", "source.bankAccountNumber"],
+    "priority": 300
+  },
+  "summary": {"header": "", "body": "还股东借款", "separator": " "},
+  "amountSource": "source",
+  "entries": [
+    {
+      "dc": 1,
+      "accountSelector": {"number": "224105", "name": "其他应付款_徐芳"},
+      "amountFrom": "source.totalAmount",
+      "amountForFrom": "source.totalAmount"
+    },
+    {
+      "dc": -1,
+      "accountSelector": {"numberFrom": "source.bankAccountNumber", "name": "银行存款（由project.json动态注入）"},
+      "amountFrom": "source.totalAmount",
+      "amountForFrom": "source.totalAmount"
+    }
+  ],
+  "enabled": true,
+  "historicalEvidence": {"reverseOf": "bank-20", "accountPatterns": ["224105/{bankAccountNumber}"]}
+}

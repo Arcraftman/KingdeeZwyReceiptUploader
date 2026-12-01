@@ -477,6 +477,8 @@ def _process_one(
     persist_completed: bool = True,
 ) -> dict[str, Any]:
     source = dict(receipt.voucher)
+    from .account_structure import validate_receivable_payable_accounts
+    validate_receivable_payable_accounts(api, source.get("entries", []))
     system_params = api.get_dynamic_system_params()
     user_context = api.get_current_user_context()
     source["userName"] = user_context.get("userName") or source.get("userName", "")

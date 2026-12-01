@@ -1,7 +1,7 @@
 {
   "id": "company_21726397-purchase-freight",
   "name": "费用_增值税发票_往来结算_运杂费_人民币",
-  "version": "2.0",
+  "version": "2.1",
   "enabled": true,
   "documentBlock": "费用",
   "documentType": "增值税发票",
@@ -11,7 +11,8 @@
   "keywords": [
     "运杂费",
     "运输服务",
-    "快递费"
+    "快递费",
+    "收派服务"
   ],
   "when": {
     "businessType": "运杂费",
@@ -27,7 +28,8 @@
     "anyKeywords": [
       "运杂费",
       "运输服务",
-      "快递费"
+      "快递费",
+      "收派服务"
     ],
     "excludeKeywords": [
       "重分类",
@@ -156,5 +158,95 @@
     ],
     "reason": "按完整凭证分录结构和金额关系复现，剔除显式纠错、补提、重分类；结构覆盖不等于OCR可自动分类。"
   },
-  "usageNotes": "按当期单据读取独立金额；不得使用历史金额或税率。"
+  "usageNotes": "本公司历史5月记17、6月记130、8月记131快递结算记560206。收派服务可召回；同时存在560219快递费历史口径，若本期业务证据不能区分应保留复核，不得仅凭单一候选强行归类。",
+  "historicalReview20261012": {
+    "reason": "本公司历史5月记17、6月记130、8月记131快递结算记560206。收派服务可召回；同时存在560219快递费历史口径，若本期业务证据不能区分应保留复核，不得仅凭单一候选强行归类。",
+    "references": [
+      {
+        "sourceFile": "C:\\Users\\chqte\\Downloads\\20261012164130_凭证列表（不合并）_【智轻云(上海)科技有限公司】_2026年第5期至2026年第9期.xlsx",
+        "sheet": "凭证列表#2026年第5期 至 第2026年第9期",
+        "firstRow": 439,
+        "lastRow": 441,
+        "date": "2026-05-04",
+        "voucher": "记-17",
+        "entries": [
+          {
+            "summary": "顺丰快递费 51420603",
+            "account": "560206 管理费用_运杂费",
+            "debit": 324.34,
+            "credit": null
+          },
+          {
+            "summary": "顺丰快递费 51420603",
+            "account": "22210101 应交税费_应交增值税_进项税额",
+            "debit": 19.46,
+            "credit": null
+          },
+          {
+            "summary": "顺丰快递费 51420603",
+            "account": "2202_006 应付账款_顺丰速运集团（上海）速运有限公司",
+            "debit": null,
+            "credit": 343.8
+          }
+        ]
+      },
+      {
+        "sourceFile": "C:\\Users\\chqte\\Downloads\\20261012164130_凭证列表（不合并）_【智轻云(上海)科技有限公司】_2026年第5期至2026年第9期.xlsx",
+        "sheet": "凭证列表#2026年第5期 至 第2026年第9期",
+        "firstRow": 702,
+        "lastRow": 704,
+        "date": "2026-06-04",
+        "voucher": "记-130",
+        "entries": [
+          {
+            "summary": "顺丰快递费  98059306",
+            "account": "560206 管理费用_运杂费",
+            "debit": 302.83,
+            "credit": null
+          },
+          {
+            "summary": "顺丰快递费  98059306",
+            "account": "22210101 应交税费_应交增值税_进项税额",
+            "debit": 18.17,
+            "credit": null
+          },
+          {
+            "summary": "顺丰快递费  98059306",
+            "account": "2202_006 应付账款_顺丰速运集团（上海）速运有限公司",
+            "debit": null,
+            "credit": 321.0
+          }
+        ]
+      },
+      {
+        "sourceFile": "C:\\Users\\chqte\\Downloads\\20261012164130_凭证列表（不合并）_【智轻云(上海)科技有限公司】_2026年第5期至2026年第9期.xlsx",
+        "sheet": "凭证列表#2026年第5期 至 第2026年第9期",
+        "firstRow": 1838,
+        "lastRow": 1840,
+        "date": "2026-08-04",
+        "voucher": "记-131",
+        "entries": [
+          {
+            "summary": "运杂费 84360449",
+            "account": "560206 管理费用_运杂费",
+            "debit": 263.21,
+            "credit": null
+          },
+          {
+            "summary": "运杂费 84360449",
+            "account": "22210101 应交税费_应交增值税_进项税额",
+            "debit": 15.79,
+            "credit": null
+          },
+          {
+            "summary": "运杂费 84360449",
+            "account": "2202_006 应付账款_顺丰速运集团（上海）速运有限公司",
+            "debit": null,
+            "credit": 279.0
+          }
+        ]
+      }
+    ],
+    "scope": "company_21726397; classification evidence only; current amounts from usage confirmation"
+  }
 }

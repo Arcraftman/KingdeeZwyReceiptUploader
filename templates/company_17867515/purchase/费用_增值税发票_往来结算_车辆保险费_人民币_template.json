@@ -1,0 +1,81 @@
+{
+  "id": "expense-21",
+  "name": "费用_增值税发票_往来结算_车辆保险费_人民币",
+  "version": "1.0",
+  "documentBlock": "费用",
+  "documentType": "增值税发票",
+  "settlementMethod": "往来结算",
+  "businessType": "车辆保险费",
+  "currency": "人民币",
+  "keywords": [
+    "车辆保险费"
+  ],
+  "when": {},
+  "matchRules": {
+    "sourceFolders": [
+      "purchase"
+    ],
+    "allowedDocumentBlocks": [
+      "费用"
+    ],
+    "requiredKeywords": [],
+    "anyKeywords": [
+      "车辆保险",
+      "汽车保险",
+      "机动车保险",
+      "机动车交通事故责任强制保险",
+      "新能源汽车商业保险",
+      "驾乘人员人身意外伤害保险",
+      "附加车主交通不便津贴保险",
+      "附加随车行李物品损失保险"
+    ],
+    "excludeKeywords": [],
+    "expectedAccounts": [
+      "560216",
+      "22210101",
+      "220201"
+    ],
+    "priority": 280
+  },
+  "summary": {
+    "header": "",
+    "body": "车辆保险费 {invoiceCode}",
+    "separator": " "
+  },
+  "amountSource": "purchase_map",
+  "entries": [
+    {
+      "dc": 1,
+      "accountSelector": {
+        "number": "560216",
+        "name": "管理费用_汽车费用"
+      },
+      "amountFrom": "purchase_map.amount",
+      "amountForFrom": "purchase_map.amount"
+    },
+    {
+      "dc": 1,
+      "accountSelector": {
+        "number": "22210101",
+        "name": "应交税费_应交增值税_进项税额"
+      },
+      "amountFrom": "purchase_map.taxAmount",
+      "amountForFrom": "purchase_map.taxAmount"
+    },
+    {
+      "dc": -1,
+      "accountSelector": {
+        "number": "220201",
+        "name": "应付账款_人民币户"
+      },
+      "amountFrom": "purchase_map.totalAmount",
+      "amountForFrom": "purchase_map.totalAmount",
+      "auxiliary": {
+        "field": "supplierId",
+        "itemClassId": 5,
+        "selector": "auxiliaryItem"
+      }
+    }
+  ],
+  "enabled": true
+}

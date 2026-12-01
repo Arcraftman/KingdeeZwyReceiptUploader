@@ -1,0 +1,37 @@
+{
+  "input": {
+    "usage_confirmation_enabled": true,
+    "usage_filename": "usage_confirmation.xlsx",
+    "usage_column": "C",
+    "usage_confirmation_layout": {
+      "sheet": "sheet1",
+      "header_row": 1,
+      "selected_value": "是",
+      "columns": {
+        "selected": "B",
+        "invoice_number": "C",
+        "invoice_date": "F",
+        "net_amount": "G",
+        "invoice_tax": "H",
+        "deductible_tax": "I",
+        "supplier_name": "K"
+      }
+    },
+    "research_income_matching_enabled": false,
+    "research_income_filename": "research_income.xls",
+    "research_income_layout": {
+      "sheet": null,
+      "header_row": null,
+      "header_scan_rows": 20,
+      "column_mode": "header",
+      "columns": {
+        "invoice_number": "发票号",
+        "invoice_date": "开票日期",
+        "research_flag": "是否研发收入"
+      },
+      "true_value": "是",
+      "false_value": "否"
+    },
+    "auxiliary_create_missing": true
+  }
+}

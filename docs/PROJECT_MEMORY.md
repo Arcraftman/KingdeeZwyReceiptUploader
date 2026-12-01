@@ -56,7 +56,7 @@
 ## 当前配置决策
 
 - `sales` 的业务范围只以当月 `input/sales` 下实际存在的 PDF 为准；`project.json.input` 不再配置 `income_cost_filename`，收入成本表不再参与发票筛选、匹配、数量核对、销售 map 或辅助核算预加载。每张有效命名的销售 PDF 直接进入精确 OCR，客户、日期、金额和税额均由 OCR 证据补入销售 map；OCR 不完整的单据进入异常。
-- purchase 使用 `sources.purchase.usage_confirmation_enabled` 明确纳税人路径，默认 `true`。`true` 表示一般纳税人，必须使用 `用途确认信息.xlsx`；`false` 表示小规模纳税人，不要求该表，采购范围只按 `input/purchase` 实际 PDF，OCR 票面不含税额和税额保留为审计证据，但业务成本/费用按价税合计入账，`taxAmount=0` 且凭证不得生成 `22210101` 进项税分录。
+- purchase 使用 `sources.purchase.usage_confirmation_enabled` 明确纳税人路径，默认 `true`。`true` 表示一般纳税人，必须使用 `usage_confirmation.xlsx`；`false` 表示小规模纳税人，不要求该表，采购范围只按 `input/purchase` 实际 PDF，OCR 票面不含税额和税额保留为审计证据，但业务成本/费用按价税合计入账，`taxAmount=0` 且凭证不得生成 `22210101` 进项税分录。
 - 所有业务来源 `sales`、`purchase`、`bank`、`misc` 的正式 OCR 一律使用项目可用的最高精度模式，不得因为单据数量、耗时、缓存或业务类型自动降级。银行裁剪时用于空白检测和稳定命名的快速识别只能作为预处理，不能替代正式 OCR，也不能直接作为 LLM 的最终输入。
 - 税率必须优先使用 OCR 明文；明文缺失时，只能从 OCR 货币金额中以 `不含税金额 + 税额 = 价税合计` 反算，并且唯一命中标准税率、反向分币校验通过后才接受。反算结果必须保存金额证据和 `amount_equation` 方法；多税率、证据冲突或无法唯一证明时进入异常，禁止交给 LLM 猜测。
 - `preload_items` 已从 `project.json` 删除，运行时固定为 `auto`。每次执行都必须依据实际生成的业务 map 核对当前登录账号、当前目标账套的远端 ItemClass；已有项不修改，只有缺失客户或供应商才创建。

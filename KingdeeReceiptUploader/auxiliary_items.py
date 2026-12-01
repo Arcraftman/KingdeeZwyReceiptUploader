@@ -41,10 +41,44 @@ def extract_auxiliary_items(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
     return []
 
 
+def normalize_item_name(name: str) -> str:
+    """Normalize typography only; never fuzzy-match distinct legal entities."""
+    return "".join(str(name).translate(str.maketrans({"（": "(", "）": ")"})).split()).casefold()
+
+
+def read_item_pages(api: Any, item_class_id: int) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    page = 1
+    while True:
+        data = api.get_items_v1(item_class_id, page_size=500, **({"page": page} if page > 1 else {}))
+        if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
+            raise ValueError(f"辅助目录返回无效，禁止新增：itemClassId={item_class_id}")
+        rows = data["rows"]
+        signature = repr(rows)
+        if rows and signature in seen:
+            raise ValueError(f"辅助目录分页重复，禁止新增：itemClassId={item_class_id}, page={page}")
+        seen.add(signature)
+        items.extend(dict(row) for row in rows if isinstance(row, dict))
+        pages = int(data.get("totalPage") or 0)
+        total = int(data.get("records") or 0)
+        if not rows:
+            if (page > 1 and pages and page <= pages) or (total and len(items) < total):
+                raise ValueError(f"辅助目录分页不完整，禁止新增：itemClassId={item_class_id}")
+            break
+        if (pages and page >= pages) or (not pages and total and len(items) >= total):
+            if total and len(items) < total:
+                raise ValueError(f"辅助目录记录不完整，禁止新增：itemClassId={item_class_id}")
+            break
+        if not pages and not total and len(rows) < 500:
+            break
+        page += 1
+    return items
+
+
 def fetch_auxiliary_items(api: Any, item_class_id: int) -> dict[str, Any]:
     if hasattr(api, "get_items_v1"):
-        data = api.get_items_v1(item_class_id, page_size=500)
-        items = list(data.get("rows", [])) if isinstance(data, dict) else []
+        items = read_item_pages(api, item_class_id)
         label = AUXILIARY_ITEM_CLASS_NAMES.get(item_class_id, f"自定义辅助核算{item_class_id}")
         return {"label": label, "itemClassId": item_class_id, "endpoint": f"/jdy-fi/<DBID>/gl/v1/item/page?itemClassId={item_class_id}", "status": 0, "count": len(items), "sampleKeys": sorted(items[0].keys()) if items else [], "items": items}
     endpoint = auxiliary_items_endpoint(item_class_id)

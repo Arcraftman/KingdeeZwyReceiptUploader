@@ -28,3 +28,8 @@
 `bank_exception.defaults.json` 只在一个月份首次创建、且该月尚无 `sources.bank.exceptions` 时复制一次。目前默认名称数组只包含通用 TIPS 电子缴税对象；`pdf_keywords` 是系统识别无索引 PDF 的技术规则。之后修改全局默认不会覆盖已有月份。用户在对应月份的 `project.json` 中只需向 `sources.bank.exceptions` 数组添加流水表对手方列出现的完整名称。
 
 本目录不再包含 `datasets.json`、`accountbooks.json`、`month.conf` 或公司级运行开关。
+
+
+用途信息表详细配置见 `usage_confirmation.example.json`（仅input片段，合并使用）。每月生成的 `project.options.md` 会逐项说明工作表、表头行、勾选值、七列映射和金额计算；原表位于本月 `input/`。
+
+研发收入与用途确认两套完整默认input片段见 `input.defaults.example.json`。新建月份会展开两套布局；既有配置保留原开关及列映射。研发收入支持按表头或列字母配置，列字母模式需指定表头行。

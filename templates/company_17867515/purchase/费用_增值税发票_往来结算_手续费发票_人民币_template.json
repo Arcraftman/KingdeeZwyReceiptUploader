@@ -23,7 +23,6 @@
     "requiredKeywords": [],
     "anyKeywords": [
       "手续费",
-      "金融服务",
       "直接收费金融服务",
       "汇款手续费",
       "结算手续费",
@@ -32,7 +31,8 @@
     "excludeKeywords": [
       "运输",
       "通讯费",
-      "服务费"
+      "服务费",
+      "保险"
     ],
     "expectedAccounts": [
       "560303",
@@ -43,7 +43,7 @@
   },
   "summary": {
     "header": "",
-    "body": "【发票商品】{invoiceCode}",
+    "body": "银行手续费",
     "separator": " "
   },
   "amountSource": "purchase_map",

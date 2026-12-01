@@ -1,4 +1,4 @@
-"""Build the supplier-side invoice business map from 用途确认信息.xlsx.
+"""Build the supplier-side invoice business map from usage_confirmation.xlsx.
 
 This intentionally mirrors :mod:`sales_map` while using the supplier workbook
 layout requested by the business flow:
@@ -89,7 +89,7 @@ def build_purchase_map_from_pdfs(
             }
     report = {
         "source": str(purchase_input_dir),
-        "scope": "小规模纳税人：采购范围只由input/purchase下实际存在的PDF决定，不需要用途确认信息.xlsx",
+        "scope": "小规模纳税人：采购范围只由input/purchase下实际存在的PDF决定，不需要usage_confirmation.xlsx",
         "usageConfirmationEnabled": False,
         "summary": {
             "rawPdfCount": raw_pdf_count,
@@ -151,7 +151,7 @@ def _date(value: Any, path: Path, row: int, errors: list[dict[str, Any]]) -> str
     return parsed.isoformat()
 
 
-def build_purchase_map(path: Path, output_path: Path | None = None, report_path: Path | None = None) -> dict[str, Any]:
+def build_purchase_map(path: Path, output_path: Path | None = None, report_path: Path | None = None, *, layout: dict | None = None) -> dict[str, Any]:
     """Read the supplier-side columns and optionally persist map/report JSON."""
     path = path.resolve()
     if not path.is_file() or path.name.startswith("~$"):
@@ -159,11 +159,54 @@ def build_purchase_map(path: Path, output_path: Path | None = None, report_path:
 
     errors: list[dict[str, Any]] = []
     rows: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    named_columns = False
+    source_names: list[str] = []
+    from .usage_layout import validate_usage_layout
+    layout = validate_usage_layout(layout)
     workbook = load_value_workbook(path)
     try:
-        source_sheets = [sheet for sheet in workbook.worksheets if sheet.title == "发票"]
+        source_sheets = [] if layout else [sheet for sheet in workbook.worksheets if sheet.title == "发票"]
         if not source_sheets:
-            raise JMapError("用途确认信息中缺少发票工作表：发票")
+            for sheet in workbook.worksheets:
+                if layout and sheet.title != layout["sheet"]:
+                    continue
+                headers = [str(v or "").strip().rstrip("*") for v in next(sheet.iter_rows(values_only=True), ())]
+                required = {"数电发票号码", "金额", "票面税额", "有效抵扣税额", "开票日期", "销售方纳税人名称", "是否勾选"}
+                if not layout and not required.issubset(headers):
+                    continue
+                named_columns = True
+                source_names.append(sheet.title)
+                positions = {name: headers.index(name) for name in required} if not layout else {}
+                start_row = 2
+                if layout:
+                    from openpyxl.utils import column_index_from_string
+                    names = {"数电发票号码": "invoice_number", "金额": "net_amount", "票面税额": "invoice_tax", "有效抵扣税额": "deductible_tax", "开票日期": "invoice_date", "销售方纳税人名称": "supplier_name", "是否勾选": "selected"}
+                    positions = {name: column_index_from_string(layout["columns"][key]) - 1 for name, key in names.items()}
+                    start_row = layout["header_row"] + 1
+                for row_number, values in enumerate(sheet.iter_rows(min_row=start_row, values_only=True), start_row):
+                    def value(name):
+                        index = positions[name]
+                        return values[index] if index < len(values) else None
+                    if str(value("是否勾选") or "").strip() != (layout["selected_value"] if layout else "是"):
+                        continue
+                    code = _invoice(value("数电发票号码"))
+                    if not code:
+                        continue
+                    net = _number(value("金额"), path, "金额", row_number, errors)
+                    face_tax = _number(value("票面税额"), path, "票面税额", row_number, errors)
+                    deductible = _number(value("有效抵扣税额"), path, "有效抵扣税额", row_number, errors)
+                    if value("有效抵扣税额") in (None, ""):
+                        raise JMapError(f"用途确认表第{row_number}行缺少有效抵扣税额")
+                    if (face_tax >= 0 and not 0 <= deductible <= face_tax) or (face_tax < 0 and not face_tax <= deductible <= 0):
+                        raise JMapError(f"用途确认表第{row_number}行有效抵扣税额超出票面税额")
+                    rows[code].append({
+                        "amount": net + face_tax - deductible,
+                        "taxAmount": deductible, "totalAmount": net + face_tax,
+                        "date": _date(value("开票日期"), path, row_number, errors),
+                        "supplierName": str(value("销售方纳税人名称") or "").strip(),
+                    })
+            if not named_columns:
+                raise JMapError("用途确认信息缺少发票工作表或支持的税务导出表头")
         for sheet in source_sheets:
             # E:L gives indices E=0, H=3, J=5, K=6, L=7.
             for row_number, values in enumerate(sheet.iter_rows(min_col=5, max_col=12, values_only=True), start=1):
@@ -227,6 +270,15 @@ def build_purchase_map(path: Path, output_path: Path | None = None, report_path:
         ],
         "errors": errors,
     }
+    if named_columns:
+        report["sourceSheet"] = ", ".join(source_names)
+        report["columns"] = {
+            "invoiceCode": "数电发票号码", "supplierName": "销售方纳税人名称",
+            "amount": "金额 + 票面税额 - 有效抵扣税额", "taxAmount": "有效抵扣税额",
+            "totalAmount": "金额 + 票面税额", "date": "开票日期",
+        }
+        if layout:
+            report["configuredLayout"] = layout
     if output_path:
         output_path = output_path.resolve()
         output_path.parent.mkdir(parents=True, exist_ok=True)

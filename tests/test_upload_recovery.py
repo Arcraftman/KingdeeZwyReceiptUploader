@@ -203,6 +203,7 @@ def test_batch_readback_failure_stops_next_and_new_run_starts_fresh(upload):
     paths.ensure()
     next_receipt = copy.deepcopy(receipt)
     next_receipt.receipt_id = 'receipt-002'
+    (path.parent / 'next.json').write_text(path.read_text(encoding='utf-8'), encoding='utf-8')
     api.get_voucher_v1.side_effect = TimeoutError('offline')
     ledger = path.parent / 'exceptions.json'
     assert cli.run_confirm_sequential([(path, receipt), (path.parent / 'next.json', next_receipt)], api, paths, ledger, 'bank') == (True, 0)

@@ -13,7 +13,10 @@ AUXILIARY_ITEM_CLASS_NAMES: dict[int, str] = {value: key for key, value in AUXIL
 
 def format_item_number(value: int | str) -> str:
     """Format item numbers as 001..999, then 1000.. without truncation."""
-    number = int(str(value).strip())
+    raw = str(value).strip()
+    if raw and not raw.lstrip('+-').isdigit():
+        return raw
+    number = int(raw)
     if number < 1:
         raise ValueError("item 编号必须是正整数")
     return f"{number:03d}" if number < 1000 else str(number)
@@ -79,7 +82,8 @@ class ItemClassMapStore:
             if raw_number in (None, "") or not name:
                 continue
             code = format_item_number(raw_number)
-            remote_max_number = max(remote_max_number, int(code))
+            if code.isdigit():
+                remote_max_number = max(remote_max_number, int(code))
             remote_items[code] = name
             if row.get("id") not in (None, ""):
                 remote_ids[code] = str(row["id"])

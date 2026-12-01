@@ -9,6 +9,7 @@ description = "Authorized Kdzwy voucher and PDF attachment uploader"
 requires-python = ">=3.10"
 dependencies = [
     "openpyxl>=3.1,<4",
+    "xlrd>=2.0.2,<3",
     "pymupdf>=1.24,<2",
     "requests>=2.31,<3",
 ]

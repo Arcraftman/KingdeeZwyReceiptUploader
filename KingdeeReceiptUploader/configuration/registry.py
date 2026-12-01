@@ -248,13 +248,25 @@ def load_company_jobs(path: Path, company: CompanyProfile) -> list[CompanyJob]:
         raise CompanyRegistryError("project.input 必须是对象")
     _reject_unknown_fields(
         input_config,
-        {"usage_filename", "usage_column"},
+        {"usage_confirmation_enabled", "usage_filename", "usage_column", "usage_confirmation_layout", "research_income_layout", "research_income_filename", "research_income_matching_enabled", "auxiliary_create_missing"},
         "project.input",
     )
     normalized_input = {
         "usage_filename": _required_text(input_config.get("usage_filename"), "project.input.usage_filename"),
         "usage_column": _required_text(input_config.get("usage_column"), "project.input.usage_column"),
+        "research_income_filename": _required_text(input_config.get("research_income_filename", "research_income.xls"), "project.input.research_income_filename"),
+        "research_income_matching_enabled": _strict_bool(input_config.get("research_income_matching_enabled"), "project.input.research_income_matching_enabled", default=False),
+        "auxiliary_create_missing": _strict_bool(input_config.get("auxiliary_create_missing"), "project.input.auxiliary_create_missing", default=True),
     }
+    from KingdeeReceiptUploader.research_income import validate_research_layout
+    normalized_input["research_income_layout"] = validate_research_layout(input_config.get("research_income_layout"))
+    from KingdeeReceiptUploader.usage_layout import validate_usage_layout
+    if "usage_confirmation_layout" in input_config:
+        normalized_input["usage_confirmation_layout"] = validate_usage_layout(input_config["usage_confirmation_layout"])
+    if "usage_confirmation_enabled" in input_config:
+        normalized_input["usage_confirmation_enabled"] = _strict_bool(
+            input_config["usage_confirmation_enabled"], "project.input.usage_confirmation_enabled", default=True,
+        )
     defaults = payload.get("defaults")
     if not isinstance(defaults, dict):
         raise CompanyRegistryError("project.defaults 必须是对象")
@@ -320,7 +332,7 @@ def load_company_jobs(path: Path, company: CompanyProfile) -> list[CompanyJob]:
         result["workflow_stage"] = workflow_stage
         if source == "purchase":
             result["usage_confirmation_enabled"] = _strict_bool(
-                row.get("usage_confirmation_enabled"),
+                input_config.get("usage_confirmation_enabled", row.get("usage_confirmation_enabled")),
                 f"{label}.usage_confirmation_enabled",
                 default=True,
             )
@@ -381,6 +393,10 @@ def load_company_jobs(path: Path, company: CompanyProfile) -> list[CompanyJob]:
         overrides = effective_source_settings(row, f"sources.{source}", source)
         result.append(CompanyJob(
             accountbook=target_accountbook,
+            prior_target_accountbook=(
+                _required_text(target.get("accountbook_key"), "project.target.accountbook_key")
+                if upload_to_dataset_enabled else ""
+            ),
             dataset=dataset_company_key,
             month=month,
             template_company=company.template_company,

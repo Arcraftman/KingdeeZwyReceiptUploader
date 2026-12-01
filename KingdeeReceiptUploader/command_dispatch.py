@@ -40,12 +40,21 @@ def dispatch(argv: list[str] | None = None) -> int:
         description='KingdeeReceiptUploader console. All platforms use the same commands.',
         epilog='Set KDZWY_PROJECT_ROOT when running an installed command outside the checkout.',
     )
-    parser.add_argument('command', nargs='?', help='start, login, discover, month, bank, run, verify, exceptions, unmatched, status, report, confirm-one, confirm-all, reset-upload-state, create-company, test-read-apis, receipts')
+    parser.add_argument('command', nargs='?', help='start, login, discover, month, bank, run, verify, exceptions, unmatched, status, report, confirm-one, confirm-all, reset-upload-state, create-company, test-read-apis, receipts, review, results')
     if argv and argv[0] in ('--help', '-h'):
         parser.print_help()
         return 0
     command, *argv = argv or ['start']
     command = ALIASES.get(command, command)
+    if command == 'review':
+        from .commands.review import main
+        return main(argv)
+    if command == 'results':
+        from .result_bundle import export_results
+        p = argparse.ArgumentParser(prog='kingdee-receipts results')
+        p.add_argument('workspace', type=Path)
+        export_results(p.parse_args(argv).workspace)
+        return 0
     allowed = set(ALIASES.values()) | {'start', 'status', 'receipts'}
     # Preserve the original installed receipt CLI for existing option-based calls.
     if command.startswith('-') or command == 'receipts':
